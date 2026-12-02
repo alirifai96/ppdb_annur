@@ -1,0 +1,172 @@
+# Panduan Instalasi — PPDB An-Nur (Backend GAS + Frontend GitHub Pages)
+
+Aplikasi ini sekarang terdiri dari dua bagian yang dipasang terpisah:
+
+| Bagian | Isi | Dipasang di |
+|---|---|---|
+| **Backend** | `Kode.gs` | Google Apps Script (jadi REST API JSON) |
+| **Frontend** | `index.html`, `css/`, `js/` | GitHub Pages (situs statis) |
+
+Urutannya **wajib backend dulu**, karena frontend memerlukan URL `/exec` yang baru didapat setelah backend dipasang.
+
+---
+
+## BAGIAN A — Backend di Google Apps Script
+
+### A1. Pilih jalur yang sesuai
+
+**Jalur 1 — Anda sudah punya proyek Apps Script PPDB yang berjalan (ada datanya)**
+
+1. Buka proyek Apps Script Anda yang lama.
+2. Buka berkas `Kode.gs`, **hapus seluruh isinya**, ganti dengan `Kode.gs` yang baru.
+3. Hapus berkas `Index.html`, `Stylesheet.html`, dan `JavaScript.html` dari proyek itu — ketiganya sekarang hidup di GitHub, bukan di Apps Script lagi.
+4. **Jangan** jalankan `setupAppEnvironment()`. Spreadsheet dan folder Anda sudah ada; menjalankannya lagi akan membuat salinan baru yang kosong.
+5. Lanjut ke langkah A3.
+
+**Jalur 2 — Pemasangan baru dari nol**
+
+1. Buka <https://script.google.com> → **Proyek Baru**.
+2. Ganti nama berkas `Code.gs` menjadi `Kode`, lalu tempel seluruh isi `Kode.gs`.
+3. Lanjut ke A2.
+
+### A2. Jalankan setup (hanya untuk pemasangan baru)
+
+1. Pada menu dropdown fungsi, pilih **`setupAppEnvironment`** → klik **Run**.
+2. Saat diminta, klik **Review permissions** dan izinkan akses Drive, Sheets, dan Gmail.
+3. Buka **Execution log**. Catat **kata sandi admin pertama** yang tercetak di sana — nilainya hanya ditampilkan sekali.
+4. Periksa Google Drive Anda: folder PPDB beserta spreadsheet-nya sudah terbentuk.
+
+> Jalankan `setupAppEnvironment()` **satu kali saja**. Menjalankannya berulang akan membuat folder dan spreadsheet duplikat.
+
+### A3. Pasang sebagai Web App
+
+1. **Deploy** → **New deployment** → ikon gerigi → pilih **Web app**.
+2. Isi:
+
+   | Kolom | Nilai |
+   |---|---|
+   | Description | `API PPDB v1` |
+   | Execute as | **Me** |
+   | Who has access | **Anyone** |
+
+3. Klik **Deploy**, lalu **salin URL** yang berakhiran `/exec`.
+
+> **"Who has access" wajib "Anyone".** Kalau diisi "Anyone with Google account" atau "Only myself", situs GitHub Pages tidak akan bisa mengambil data — yang terkirim justru halaman login Google, bukan JSON. Gejalanya: aplikasi menampilkan pesan *"Balasan server tidak dapat dibaca"*.
+
+### A4. Uji backend sebelum lanjut
+
+Tempel URL `/exec` tadi di tab peramban, lalu tambahkan `?action=ping` di belakangnya:
+
+```
+https://script.google.com/macros/s/AKfy..../exec?action=ping
+```
+
+Hasil yang benar berupa teks JSON seperti ini:
+
+```json
+{"success":true,"data":{"app":"PPDB Pondok Pesantren An-Nur Tebing Suluh","versi":"1.0"},"message":"API aktif."}
+```
+
+Kalau yang muncul halaman login Google atau pesan izin, ulangi langkah A3 dan pastikan **Anyone**.
+
+> Mulai sekarang URL `/exec` **tidak lagi menampilkan halaman web**. Ia hanya mengirim data JSON. Halaman webnya ada di GitHub Pages.
+
+### A5. Migrasi data lama (hanya kalau ada data sebelum perubahan istilah MUKIM/NONMUKIM)
+
+Kalau sheet Pendaftar Anda masih berisi kategori lama `PP` dan `Mukim`, pilih fungsi **`migrasiIstilahKategori`** → **Run**, satu kali. Aman diulang; baris yang sudah memakai istilah baru akan dilewati.
+
+---
+
+## BAGIAN B — Isi alamat API di frontend
+
+Ekstrak berkas ZIP. Di dalamnya ada folder `ppdb-an-nur`. Buka berkas **`js/config.js`** dengan Notepad atau editor teks apa pun, lalu ganti satu baris ini:
+
+```js
+var GAS_URL = 'PASTE_URL_EXEC_ANDA_DI_SINI';
+```
+
+menjadi URL `/exec` Anda:
+
+```js
+var GAS_URL = 'https://script.google.com/macros/s/AKfy..../exec';
+```
+
+Simpan berkasnya.
+
+> Langkah ini **harus dilakukan sebelum** push pertama ke GitHub. Kalau terlewat, situs tetap online tetapi menampilkan pesan *"Alamat API belum diisi"*.
+
+---
+
+## BAGIAN C — Pasang frontend ke GitHub Pages
+
+Folder kerjanya adalah **folder `ppdb-an-nur` hasil ekstraksi ZIP** — folder yang berisi `index.html` langsung di dalamnya. Bukan folder induk di atasnya, bukan pula subfolder di dalamnya.
+
+Pastikan isi folder itu persis seperti ini:
+
+```
+ppdb-an-nur/          <- di folder INI perintah git dijalankan
+├── index.html
+├── README.md
+├── PANDUAN-INSTALASI.md
+├── css/
+│   └── style.css
+└── js/
+    ├── config.js
+    └── app.js
+```
+
+Ringkasan perintahnya:
+
+```bash
+cd "jalur/ke/ppdb-an-nur"
+git init
+git add .
+git commit -m "Upload pertama"
+git branch -M main
+git remote add origin https://github.com/USERNAME/NAMA-REPO.git
+git push -u origin main
+```
+
+Lalu di GitHub: **Settings** → **Pages** → Source **Deploy from a branch** → Branch **main** / **(root)** → **Save**, dan centang **Enforce HTTPS**.
+
+> Langkah ini akan dipandu satu per satu di percakapan, termasuk cara memasang Git, membuat Personal Access Token, dan menangani galat yang muncul. Ikuti panduan di chat; ringkasan di atas hanya untuk arsip.
+
+---
+
+## Cara memperbarui situs setelah ada perubahan
+
+Dari dalam folder `ppdb-an-nur`:
+
+```bash
+git add .
+git commit -m "Perubahan tampilan beranda"
+git push
+```
+
+GitHub Pages membangun ulang dalam 1–2 menit. Kalau masih tampil versi lama, tekan **Ctrl+Shift+R**.
+
+Kalau yang berubah adalah `Kode.gs`, Anda harus membuat **deployment baru** di Apps Script agar perubahannya berlaku.
+
+---
+
+## Mengatasi masalah
+
+| Gejala | Penyebab | Perbaikan |
+|---|---|---|
+| "Alamat API belum diisi" | `js/config.js` masih berisi teks contoh | Isi `GAS_URL` dengan URL `/exec`, lalu `git add . && git commit -m "isi config" && git push` |
+| "Balasan server tidak dapat dibaca" | Web App dipasang bukan dengan akses **Anyone** | Ulangi A3 dengan Who has access = **Anyone**, buat deployment baru |
+| Halaman tampil tanpa warna / tanpa tata letak | Berkas CSS dan JS rata di root, folder `css/` dan `js/` hilang | Pastikan struktur folder utuh saat push; jangan pakai "Upload files" di web GitHub |
+| Halaman 404 dari GitHub Pages | `index.html` tidak berada di root repository | Jalankan `git init` di folder yang berisi `index.html`, bukan folder induknya |
+| Data tidak muncul, Console menampilkan galat CORS | Backend belum di-deploy ulang setelah `Kode.gs` diganti | Buat deployment baru di Apps Script |
+| Pendaftar tidak bisa mengunggah berkas | Berkas melebihi 2 MB | Gambar dikompres otomatis; PDF harus dikecilkan sendiri |
+| Situs tampil versi lama setelah push | Cache peramban | Ctrl+Shift+R, atau buka di jendela Incognito |
+
+---
+
+## Catatan keamanan
+
+- Berkas di repository GitHub bersifat **publik**. Tidak apa-apa: tidak ada kata sandi maupun kunci rahasia di dalamnya. Yang tersimpan hanya alamat API yang memang dirancang untuk diakses publik.
+- Kata sandi petugas tersimpan dalam bentuk hash di Google Sheets, tidak pernah dikirim ke GitHub.
+- Backend hanya melayani daftar aksi yang terdaftar di `API_AKSI`. Fungsi internal seperti `setupAppEnvironment()` tidak dapat dipanggil dari internet.
+- Token sesi dan NIK selalu dikirim lewat POST, tidak pernah lewat URL.
+- Berkas pendaftar tersimpan di folder Drive privat dan hanya dapat dibuka petugas yang sudah masuk.
