@@ -283,10 +283,13 @@
     setTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
   }
   function initTheme() {
+    // Tema bawaan aplikasi adalah TERANG.
+    // Preferensi gelap pada sistem operasi sengaja tidak diikuti, supaya
+    // tampilan pertama sama bagi semua pendaftar. Pilihan yang pernah
+    // disimpan pengguna lewat tombol tema tetap dihormati.
     var t = null;
     try { t = localStorage.getItem(THEME_KEY); } catch (e) { /* abaikan */ }
-    if (!t) t = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
-    setTheme(t);
+    setTheme(t === 'dark' ? 'dark' : 'light');
   }
 
   /* ---------- Mode tampilan & navigasi SPA ---------- */
