@@ -405,6 +405,9 @@ a { color: var(--p700); }
 .badge.st-menunggu { background: var(--st-menunggu-bg); color: var(--st-menunggu-fg); border: 1px solid var(--st-menunggu-line); }
 .badge.st-diterima { background: var(--st-diterima-bg); color: var(--st-diterima-fg); border: 1px solid var(--st-diterima-line); }
 .badge.st-ditolak { background: var(--st-ditolak-bg); color: var(--st-ditolak-fg); border: 1px solid var(--st-ditolak-line); }
+/* Daftar Ulang = tahap akhir, sengaja paling pekat agar langsung terbaca selesai */
+.badge.st-daftarulang { background: var(--p800); color: #fff; border: 1px solid var(--p900); }
+[data-theme="dark"] .badge.st-daftarulang { background: var(--p600); color: #04221C; border-color: var(--p500); }
 
 .chip {
   display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px;
@@ -1252,4 +1255,132 @@ table.grid td.td-actions { text-align: right; white-space: nowrap; }
   .card, .dossier, .kpi, .table-wrap, .hero-card { box-shadow: none; border: 1px solid #CBD5E1; }
   .hero { background: #fff; color: #000; box-shadow: none; border: 1px solid #CBD5E1; }
   .hero h1, .hero p { color: #000; }
+}
+
+/* ════════════════════════════════════════════════════════
+   PENYESUAIAN PONSEL — beranda & formulir
+   Dasar perubahan: pada layar 360px, kotak langkah hanya selebar
+   49px dengan font 9px, dan hero setinggi 1699px membuat kartu
+   jenjang baru terlihat setelah empat layar gulir.
+   ════════════════════════════════════════════════════════ */
+
+/* Fokus yang dipindah oleh program tidak perlu memperlihatkan kotak */
+[tabindex="-1"]:focus { outline: none; }
+
+/* ── Stepper: baris penunjuk + kotak langkah ── */
+.stepper { display: block; margin-bottom: 20px; }
+.wiz-kini {
+  display: flex; align-items: baseline; gap: 10px;
+  flex-wrap: wrap; margin: 0 0 10px;
+}
+.wiz-kini strong {
+  font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700;
+  letter-spacing: .05em; text-transform: uppercase; color: var(--p700);
+}
+[data-theme="dark"] .wiz-kini strong { color: var(--p300); }
+.wiz-kini span { font-weight: 700; font-size: 15px; letter-spacing: -0.01em; }
+.wiz-tiles { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.stepper .s .t { display: block; }
+
+/* ── Tombol lanjut: dua panjang label ── */
+.l-pendek { display: none; }
+
+/* ── Aksi tempel di beranda (ponsel saja) ── */
+.cta-sticky { display: none; }
+
+@media (max-width: 767px) {
+  /* Bar pengumuman dirampingkan */
+  .topbar-ann { font-size: 11px; padding: 6px 14px; line-height: 1.45; }
+
+  /* Hero dipadatkan: 1699px -> sekitar separuhnya */
+  .hero { padding: 24px 18px 26px; border-radius: var(--r-2xl); margin: 16px 0 6px; }
+  .hero h1 { font-size: 1.65rem; line-height: 1.16; margin-top: 12px; }
+  .hero p { font-size: 14.5px; margin-top: 10px; line-height: 1.6; }
+  .hero .btn-row { margin-top: 16px !important; gap: 8px; }
+  .hero .btn-row .btn { width: 100%; }
+  .hero-meta { display: none; }          /* keterangan teknis, tidak dibutuhkan di ponsel */
+  .trust-row { margin-top: 16px; padding-top: 14px; gap: 9px; }
+  .trust-row .ti { font-size: 12.5px; gap: 9px; }
+  .trust-row .ti .b { width: 27px; height: 27px; font-size: 13px; }
+
+  .hero-card { padding: 16px; }
+  .hero-card .hc-head { padding-bottom: 13px; margin-bottom: 13px; }
+  .hero-card h2 { font-size: 1rem; }
+  .hero-card .hc-item { padding: 11px; margin-bottom: 8px; gap: 11px; border-radius: var(--r-lg); }
+  .hero-card .hc-ico { width: 34px; height: 34px; font-size: 15px; }
+  .hero-card .hc-item h3 { font-size: 13.5px; }
+  .hero-card .hc-item p { font-size: 12px; margin-top: 2px; }
+  .hero-card .hc-foot { padding: 13px; }
+  .hero-card .hc-foot .val { font-size: 1.05rem; }
+  /* Tiga baris fitur ini mengulang isi bagian "Alur Pendaftaran" dan baris
+     penanda kepercayaan di atasnya, sehingga di ponsel hanya menambah gulir.
+     Yang benar-benar berguna — ringkasan kuota — tetap ditampilkan. */
+  .hero-card .hc-item { display: none; }
+  .hero-card .hc-head { padding-bottom: 0; margin-bottom: 13px; border-bottom: 0; }
+
+  /* Judul halaman dan kartu formulir dirapatkan agar isian lebih lebar */
+  .view { padding-top: 18px; }
+  .view-head h1, .page-head h1 { font-size: 1.5rem; }
+  .view-head p { font-size: 14px; }
+  .wiz-step.card { padding: 16px 14px; }
+  .card { padding: 16px 14px; }
+  .choice { padding: 13px; }
+  .choice .c-title { font-size: 14.5px; }
+  .choice .c-sub { font-size: 12.5px; line-height: 1.5; }
+  .jenjang-card { padding: 18px 16px; border-radius: var(--r-2xl); }
+  .step-card { padding: 18px 16px; }
+
+  /* Kotak langkah jadi lingkaran bernomor: terbaca dan tetap bisa disentuh */
+  .wiz-tiles { gap: 5px; }
+  .stepper .s {
+    min-height: 40px; padding: 0; border-radius: 999px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .stepper .s .t { display: none; }
+  .stepper .s .n { margin: 0; font-size: 13px; }
+
+  /* Tombol aksi menempel di bawah layar, tidak perlu menggulir dulu */
+  .wiz-actions {
+    position: sticky; bottom: 0; z-index: 60;
+    flex-direction: row; gap: 8px;
+    margin: 20px -16px 0;
+    padding: 11px 16px calc(11px + env(safe-area-inset-bottom, 0px));
+    background: rgba(255, 255, 255, .96);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    border-top: 1px solid var(--line);
+  }
+  .wiz-actions .btn { flex: 1 1 0; min-width: 0; padding-left: 10px; padding-right: 10px; }
+  #btnNext, #btnSubmit { flex: 2 1 0; }
+  .l-panjang { display: none; }
+  .l-pendek { display: inline; }
+
+  /* Bar tempel menutup sekitar 66px paling bawah layar. Tanpa jarak ini,
+     isian terakhir pada tiap langkah bisa berhenti tepat di balik bar saat
+     papan ketik ponsel terbuka. */
+  .wiz-step .input, .wiz-step .select, .wiz-step .textarea,
+  .wiz-step .choice, .wiz-step .upload-box, .wiz-step .checkline {
+    scroll-margin-bottom: 96px;
+  }
+  .wiz-step { padding-bottom: 4px; }
+
+  /* Aksi tempel beranda */
+  body[data-view="beranda"] .cta-sticky.is-open {
+    display: flex; gap: 8px;
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 90;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+    background: rgba(255, 255, 255, .96);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    border-top: 1px solid var(--line);
+  }
+  body[data-view="beranda"] .cta-sticky.is-open .btn { flex: 1 1 0; min-width: 0; }
+  body[data-view="beranda"] .cta-sticky.is-open .btn:first-child { flex: 1.6 1 0; }
+  body[data-view="beranda"] .site-footer { padding-bottom: 92px; }
+}
+
+[data-theme="dark"] .wiz-actions,
+[data-theme="dark"] body[data-view="beranda"] .cta-sticky.is-open { background: rgba(11, 22, 32, .96); }
+
+/* Di layar lebar, kotak langkah kembali menampilkan namanya */
+@media (min-width: 768px) {
+  .stepper .s { padding: 11px 8px; }
 }

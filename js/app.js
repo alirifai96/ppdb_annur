@@ -11,7 +11,8 @@
   var VIEW_IDS = {
     beranda: 'view-beranda', alur: 'view-alur', formulir: 'view-formulir', sukses: 'view-sukses',
     cek: 'view-cek', login: 'view-login', dashboard: 'view-dashboard', data: 'view-data',
-    verifikasi: 'view-verifikasi', rekap: 'view-rekap', pengaturan: 'view-pengaturan', akun: 'view-akun'
+    verifikasi: 'view-verifikasi', rekap: 'view-rekap', pengaturan: 'view-pengaturan', akun: 'view-akun',
+    sinkron: 'view-sinkron'
   };
   var PANEL_MENU = [
     { id: 'dashboard', label: 'Dashboard', icon: 'bi-speedometer2', peran: ['Admin', 'Panitia'] },
@@ -19,10 +20,11 @@
     { id: 'verifikasi', label: 'Verifikasi berkas', icon: 'bi-check2-square', peran: ['Panitia'] },
     { id: 'rekap', label: 'Rekap & ekspor', icon: 'bi-file-earmark-spreadsheet', peran: ['Panitia'] },
     { id: 'pengaturan', label: 'Pengaturan formulir', icon: 'bi-gear', peran: ['Admin'] },
-    { id: 'akun', label: 'Akun & log', icon: 'bi-people', peran: ['Admin'] }
+    { id: 'akun', label: 'Akun & log', icon: 'bi-people', peran: ['Admin'] },
+    { id: 'sinkron', label: 'Sinkron Buku Induk', icon: 'bi-arrow-left-right', peran: ['Admin'] }
   ];
   var PANEL_IDS = PANEL_MENU.map(function (m) { return m.id; });
-  var STATUS_LIST = ['Menunggu', 'Diterima', 'Ditolak'];
+  var STATUS_LIST = ['Menunggu', 'Diterima', 'Daftar Ulang', 'Ditolak'];
   var MAX_FILE = 2 * 1024 * 1024;
   var PAGE_SIZE = 10;
   var DRAFT_KEY = 'ppdb_draft_v1';
@@ -83,7 +85,8 @@
     };
   }
   function statusBadge(st) {
-    var cls = { Menunggu: 'st-menunggu', Diterima: 'st-diterima', Ditolak: 'st-ditolak' }[st] || 'st-menunggu';
+    var cls = { Menunggu: 'st-menunggu', Diterima: 'st-diterima', Ditolak: 'st-ditolak',
+      'Daftar Ulang': 'st-daftarulang' }[st] || 'st-menunggu';
     return '<span class="badge ' + cls + '">' + esc(st || 'Menunggu') + '</span>';
   }
   function kuotaBar(terisi, kuota, label) {
@@ -157,7 +160,9 @@
     resetSandiAkun: ['token', 'username'],
     setAktifAkun: ['token', 'username', 'aktif'],
     gantiSandiSendiri: ['token', 'sandiLama', 'sandiBaru'],
-    getLogTerbaru: ['token', 'jumlah']
+    getLogTerbaru: ['token', 'jumlah'],
+    getStatusSinkron: ['token'],
+    kirimSinkronSekarang: ['token', 'noRegs']
   };
   var TIMEOUT_MS = 120000;   // unggahan berkas pada formulir bisa memakan waktu
 
@@ -292,6 +297,21 @@
     setTheme(t === 'dark' ? 'dark' : 'light');
   }
 
+  /* CTA tempel di beranda baru muncul setelah tombol di hero tergulir keluar
+     layar, supaya pengunjung tidak melihat dua pasang tombol yang sama. */
+  var pengamatCta = null;
+  function aturCtaTempel() {
+    var bar = $('#ctaSticky');
+    var acuan = $('#view-beranda .hero .btn-row');
+    if (!bar || !acuan) return;
+    if (typeof IntersectionObserver === 'undefined') { bar.classList.add('is-open'); return; }
+    if (pengamatCta) pengamatCta.disconnect();
+    pengamatCta = new IntersectionObserver(function (entri) {
+      bar.classList.toggle('is-open', !entri[0].isIntersecting);
+    }, { threshold: 0 });
+    pengamatCta.observe(acuan);
+  }
+
   /* ---------- Mode tampilan & navigasi SPA ---------- */
   function setMode(mode) {
     var panel = mode === 'panel';
@@ -337,6 +357,7 @@
     setText('#panelTitle', menuAktif ? menuAktif.label : '');
     document.title = (menuAktif ? menuAktif.label + ' · ' : '') + 'PPDB An-Nur Tebing Suluh';
 
+    document.body.setAttribute('data-view', name);
     closeNav();
     closePanelNav();
     S.current = name;
@@ -667,14 +688,21 @@
 
   /* ---------- Wizard 6 langkah ---------- */
   function renderStepper() {
-    $('#wizStepper').innerHTML = WIZ_LABELS.map(function (l, i) {
+    var tiles = WIZ_LABELS.map(function (l, i) {
       var n = i + 1;
       var cls = n === S.step ? 'is-active' : (n < S.step ? 'is-done' : '');
       return '<button type="button" class="s ' + cls + '" data-wiz="' + n + '"' +
         (n === S.step ? ' aria-current="step"' : '') +
         ' aria-label="Langkah ' + n + ': ' + esc(l) + '">' +
-        '<span class="n">' + String(n).padStart(2, '0') + '</span>' + esc(l) + '</button>';
+        '<span class="n">' + String(n).padStart(2, '0') + '</span>' +
+        '<span class="t">' + esc(l) + '</span></button>';
     }).join('');
+    // Baris penunjuk ini yang dibaca di ponsel, karena label tiap kotak
+    // terlalu sempit untuk terbaca pada layar 360px.
+    $('#wizStepper').innerHTML =
+      '<p class="wiz-kini"><strong>Langkah ' + S.step + ' dari 6</strong>' +
+      '<span>' + esc(WIZ_LABELS[S.step - 1]) + '</span></p>' +
+      '<div class="wiz-tiles">' + tiles + '</div>';
   }
 
   function wizGoto(n) {
@@ -690,7 +718,9 @@
     show($('#btnNext'), S.step < 6);
     show($('#btnSubmit'), S.step === 6);
     if (S.step < 6) {
-      $('#btnNext').textContent = 'Simpan & lanjut ke langkah ' + String(S.step + 1).padStart(2, '0') + ' →';
+      $('#btnNext').innerHTML =
+        '<span class="l-panjang">Simpan &amp; lanjut ke langkah ' + String(S.step + 1).padStart(2, '0') + '</span>' +
+        '<span class="l-pendek">Lanjut</span> <i class="bi bi-arrow-right" aria-hidden="true"></i>';
     }
     if (S.step === 6) renderReview();
     if (S.cfg) renderClosedState();
@@ -1234,9 +1264,10 @@
     var box = $('#inner-dashboard');
     var ps = d.perStatus, total = d.total || 0;
     var pct = function (n) { return total ? (n / total * 100) : 0; };
-    var a = pct(ps.Menunggu), b = a + pct(ps.Diterima);
+    var a = pct(ps.Menunggu), b = a + pct(ps.Diterima), du = b + pct(ps['Daftar Ulang'] || 0);
     var donut = total
-      ? 'conic-gradient(var(--st-menunggu-line) 0 ' + a + '%, var(--primary-action) ' + a + '% ' + b + '%, var(--danger) ' + b + '% 100%)'
+      ? 'conic-gradient(var(--st-menunggu-line) 0 ' + a + '%, var(--p500) ' + a + '% ' + b + '%, '
+        + 'var(--primary-action) ' + b + '% ' + du + '%, var(--danger) ' + du + '% 100%)'
       : 'conic-gradient(var(--mint) 0 100%)';
     var kpi = function (label, val, sub, cls, icon, pill, pillVal) {
       return '<div class="kpi ' + (cls || '') + '">' +
@@ -1255,7 +1286,8 @@
     }).join('');
     var berkasBars = [['KK', 'Kartu Keluarga'], ['KTP', 'KTP orang tua / wali'], ['SKL', 'Ijazah / SKL'], ['FOTO', 'Pas foto (opsional)']]
       .map(function (p) { return barSimple(d.berkas[p[0]] || 0, total, p[1]); }).join('');
-    var legend = [['Menunggu', 'st-menunggu-line', ps.Menunggu], ['Diterima', 'primary-action', ps.Diterima], ['Ditolak', 'danger', ps.Ditolak]]
+    var legend = [['Menunggu', 'st-menunggu-line', ps.Menunggu], ['Diterima', 'p500', ps.Diterima],
+      ['Daftar Ulang', 'primary-action', ps['Daftar Ulang'] || 0], ['Ditolak', 'danger', ps.Ditolak]]
       .map(function (l) {
         var persen = total ? Math.round(l[2] / total * 100) : 0;
         return '<li><span style="display:flex;align-items:center;gap:10px">' +
@@ -1286,6 +1318,8 @@
         'Asrama', '') +
       kpi('Santri NONMUKIM', d.perKategori.NONMUKIM, 'Tinggal di rumah sendiri, pulang-pergi', '', 'bi-signpost-split',
         'Rumah sendiri', '') +
+      kpi('Sudah daftar ulang', ps['Daftar Ulang'] || 0, 'Resmi tercatat & dikirim ke Buku Induk', '', 'bi-person-check',
+        'Tuntas', total ? Math.round((ps['Daftar Ulang'] || 0) / total * 100) + '%' : '0%') +
       '</div>' +
       '<div class="grid-2" style="margin-top:16px">' +
       '<section class="card"><div class="card-h"><span class="section-idx">01</span><span class="eyebrow">Kuota per jenjang</span></div>' +
@@ -1361,6 +1395,7 @@
       '<span id="batchCount" class="mono small">0 dipilih</span>' +
       '<input class="input" data-role="catatan" aria-label="Catatan untuk perubahan status" placeholder="Catatan (opsional)" maxlength="500">' +
       '<button class="btn btn-sm btn-primary" type="button" data-action="batch" data-status="Diterima">Tandai diterima</button>' +
+      '<button class="btn btn-sm btn-dark" type="button" data-action="batch" data-status="Daftar Ulang">Tandai daftar ulang</button>' +
       '<button class="btn btn-sm btn-danger" type="button" data-action="batch" data-status="Ditolak">Tandai ditolak</button>' +
       '<button class="btn btn-sm" type="button" data-action="batch-clear">Batal pilih</button>' +
       '</div>' +
@@ -1587,6 +1622,7 @@
         '<div class="btn-row">' +
         '<button class="btn btn-primary" type="button" data-action="set-status" data-status="Diterima"><i class="bi bi-check2" aria-hidden="true"></i> Tetapkan diterima</button>' +
         '<button class="btn btn-danger" type="button" data-action="set-status" data-status="Ditolak"><i class="bi bi-x-lg" aria-hidden="true"></i> Tetapkan ditolak</button>' +
+        (d.status === 'Diterima' ? '<button class="btn btn-dark" type="button" data-action="set-status" data-status="Daftar Ulang"><i class="bi bi-person-check" aria-hidden="true"></i> Tandai sudah daftar ulang</button>' : '') +
         (d.status !== 'Menunggu' ? '<button class="btn" type="button" data-action="set-status" data-status="Menunggu">Kembalikan ke menunggu</button>' : '') +
         '<a class="btn" href="https://wa.me/' + esc(wa) + '?text=' + encodeURIComponent(pesan) + '" target="_blank" rel="noopener"><i class="bi bi-whatsapp" aria-hidden="true"></i> Hubungi wali</a>' +
         '</div></div></section>'
@@ -1954,6 +1990,90 @@
     });
   }
 
+  /* ---------- Sinkronisasi ke Buku Induk (Admin) ---------- */
+  ENTER.sinkron = function () { loadSinkron(); };
+
+  function loadSinkron() {
+    var box = $('#inner-sinkron');
+    if (S.cache.sinkron) renderSinkron(S.cache.sinkron);
+    else box.innerHTML = skeleton(3);
+    api('getStatusSinkron', [S.token], { silent: !!S.cache.sinkron }).then(function (res) {
+      S.cache.sinkron = res.data;
+      if (S.current === 'sinkron') renderSinkron(res.data);
+    }).catch(fail);
+  }
+
+  var SINKRON_BADGE = { Terkirim: 'st-diterima', Antre: 'st-menunggu', Gagal: 'st-ditolak' };
+
+  function renderSinkron(d) {
+    var h = d.hitung;
+    var belum = !d.terpasang;
+    var kpi = function (label, val, sub, cls, icon) {
+      return '<div class="kpi ' + (cls || '') + '">' +
+        '<div class="k-head"><span class="k-label">' + esc(label) + '</span>' +
+        '<span class="k-ico" aria-hidden="true"><i class="bi ' + icon + '"></i></span></div>' +
+        '<div class="k-value">' + esc(val) + '</div><div class="k-sub">' + esc(sub) + '</div></div>';
+    };
+    var baris = (d.daftar || []).map(function (r) {
+      var st = r.sinkron || 'Antre';
+      var bisaUlang = st !== 'Terkirim';
+      return '<tr>' +
+        '<td data-label="No. registrasi"><span class="cell-reg">' + esc(r.noReg) + '</span>' +
+        '<div class="cell-meta">' + esc(r.pada || 'belum pernah dikirim') + '</div></td>' +
+        '<td data-label="Nama santri"><div class="cell-name">' + esc(r.nama) + '</div>' +
+        '<div class="cell-meta">' + esc(r.kategori) + '</div></td>' +
+        '<td data-label="Unit"><span class="tag-jenjang ' + tagJenjang(r.unit) + '">' + esc(r.unit) +
+        (r.kategori === 'MUKIM' ? ' + MADIN' : '') + '</span></td>' +
+        '<td data-label="Sinkron"><span class="badge ' + (SINKRON_BADGE[st] || 'st-menunggu') + '">' + esc(st) + '</span>' +
+        (r.percobaan ? '<div class="cell-meta">percobaan ke-' + r.percobaan + '</div>' : '') + '</td>' +
+        '<td data-label="Keterangan"><span class="small">' + esc(r.pesan || '–') + '</span>' +
+        (r.idBukuInduk ? '<div class="cell-meta">' + esc(r.idBukuInduk) + '</div>' : '') + '</td>' +
+        '<td class="td-actions">' + (bisaUlang
+          ? '<button class="btn btn-sm btn-primary" type="button" data-action="sinkron-ulang" data-no="' + esc(r.noReg) + '">Kirim ulang</button>'
+          : '<span class="chip ok">SELESAI</span>') + '</td></tr>';
+    }).join('');
+
+    $('#inner-sinkron').innerHTML =
+      '<div class="page-head" style="margin-bottom:16px"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-end">' +
+      '<div><span class="eyebrow">Admin · Integrasi antar aplikasi</span>' +
+      '<h1>Sinkron ke Buku Induk</h1>' +
+      '<p class="muted small">Santri yang sudah berstatus Daftar Ulang dikirim otomatis ke aplikasi Buku Induk. ' +
+      'Santri MUKIM dibuatkan dua catatan: unit formal dan MADIN.</p></div>' +
+      '<div class="btn-row">' +
+      '<button class="btn btn-sm" type="button" data-action="sinkron-segarkan"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Segarkan</button>' +
+      '<button class="btn btn-sm btn-primary" type="button" data-action="sinkron-kirim"' + (belum ? ' disabled' : '') + '>' +
+      '<i class="bi bi-send" aria-hidden="true"></i> Kirim antrean sekarang</button>' +
+      '</div></div></div>' +
+      (belum
+        ? '<div class="note-box" style="margin-bottom:16px"><span class="eyebrow">Belum terhubung</span>' +
+          'Isi <strong>BUKU_INDUK_URL</strong> dan <strong>BUKU_INDUK_KUNCI</strong> pada Script Properties proyek PPDB, ' +
+          'lalu pasang modul penerima di proyek Buku Induk. Selama belum terisi, data tetap menunggu dengan aman di antrean.</div>'
+        : (d.aktif ? '' : '<div class="note-box" style="margin-bottom:16px"><span class="eyebrow">Dijeda</span>' +
+          'Sinkron otomatis sedang dimatikan lewat Script Property <strong>SINKRON_AKTIF</strong>. Pengiriman manual tetap bisa.</div>')) +
+      '<div class="kpi-grid">' +
+      kpi('Sudah daftar ulang', h.total, 'Seluruh santri yang resmi masuk', '', 'bi-person-check') +
+      kpi('Terkirim', h.terkirim, 'Sudah tercatat di Buku Induk', '', 'bi-cloud-check') +
+      kpi('Menunggu kirim', h.antre, 'Akan dikirim pemicu berkala', 'is-warn', 'bi-hourglass-split') +
+      kpi('Gagal', h.gagal, 'Berhenti otomatis setelah ' + d.maksCoba + ' percobaan', 'is-danger', 'bi-exclamation-triangle') +
+      '</div>' +
+      (baris
+        ? '<div class="table-wrap" style="margin-top:16px"><table class="grid"><thead><tr>' +
+          '<th scope="col">No. registrasi</th><th scope="col">Nama santri</th><th scope="col">Unit tujuan</th>' +
+          '<th scope="col">Sinkron</th><th scope="col">Keterangan</th>' +
+          '<th scope="col"><span class="visually-hidden">Aksi</span></th></tr></thead><tbody>' + baris + '</tbody></table></div>'
+        : '<div class="empty" style="margin-top:16px"><i class="bi bi-inbox" aria-hidden="true"></i>' +
+          '<p>Belum ada santri berstatus Daftar Ulang.</p></div>');
+  }
+
+  function kirimSinkron(noRegs, labelTombol) {
+    api('kirimSinkronSekarang', [S.token, noRegs || null]).then(function (res) {
+      toast(res.message, res.data && res.data.gagal ? 'warn' : 'success', 'Sinkron Buku Induk');
+      delete S.cache.sinkron;
+      delete S.cache.data;
+      loadSinkron();
+    }).catch(fail);
+  }
+
   /* ---------- Delegasi aksi (satu listener untuk seluruh panel) ---------- */
   var ACTIONS = {
     'go': function (el) {
@@ -2005,6 +2125,13 @@
       updateRekapCount();
     },
     'rekap-export': function () { exportRekap(); },
+    'sinkron-segarkan': function () { delete S.cache.sinkron; loadSinkron(); },
+    'sinkron-kirim': function () {
+      confirmDialog('Kirim antrean ke Buku Induk?',
+        'Santri yang sudah daftar ulang dan belum terkirim akan dikirim sekarang. Data yang sudah ada di Buku Induk diperbarui, bukan digandakan.',
+        { label: 'Ya, kirim sekarang' }).then(function (ok) { if (ok) kirimSinkron(null); });
+    },
+    'sinkron-ulang': function (el) { kirimSinkron([el.getAttribute('data-no')]); },
     'akun-add': function () {
       var f = $('#formAkun');
       f.reset();
@@ -2157,6 +2284,7 @@
       boot.classList.add('is-done');
       setTimeout(function () { boot.hidden = true; }, 260);
       navigateTo('beranda', { noScroll: true, silent: true });
+      aturCtaTempel();
     });
   }
 
