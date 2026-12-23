@@ -48,12 +48,33 @@ tempatnya hanya di Script Properties kedua proyek.
 2. **File → New → Script**, beri nama `SinkronPPDB`.
 3. Hapus isi bawaannya, tempel seluruh isi `SinkronPPDB.gs`.
 
-### B2. Sesuaikan dua hal di bagian atas berkas
+### B2. Tidak ada yang wajib diisi
 
-- `PPDB_SHEET_SANTRI` — nama sheet data siswa/santri di Buku Induk.
-- `PPDB_PETA_KOLOM` — hubungan antara data PPDB dan nama kolom di sheet Anda.
-  Modul mencocokkan nama kolom secara otomatis dari daftar yang tersedia;
-  tambahkan nama kolom Anda bila belum ada di daftar.
+Peta kolom dan padanan nilai sudah disesuaikan dengan sheet `Siswa` Anda yang
+sebenarnya, jadi **tidak ada konfigurasi yang wajib**. Yang sudah terpasang:
+
+| Data PPDB | Ditulis sebagai | Alasan |
+|---|---|---|
+| `SMP`, `MA`, `SMK`, `MADIN` | `SMP`, `MA`, `SMK`, `MADIN` | Kolom `unit_induk_id` ternyata berisi nama unit (`RA`, `SMK`), bukan nomor ID |
+| `Laki-laki` / `Perempuan` | `L` / `P` | Sheet memakai kode satu huruf |
+| `MUKIM` / `NONMUKIM` | `Mukim` / `Non Mukim` | Ejaan yang sudah dipakai 60 baris data Anda |
+| `2026/2027` | `2026` | Kolom `tahun_masuk` berisi satu tahun |
+| (baru) | `status_siswa` = `Aktif` | Nilai yang sudah dipakai di sheet |
+
+> **Istilah PPDB tidak berubah.** Standardisasi `MUKIM`/`NONMUKIM` tetap berlaku
+> di seluruh aplikasi PPDB; padanan ke ejaan Buku Induk dilakukan hanya di
+> perbatasan, supaya 60 baris data yang sudah ada tidak perlu diubah.
+
+**Kalau** ternyata Buku Induk menulis satu unit dengan ejaan lain — misalnya
+`MADRASAH DINIYAH` alih-alih `MADIN` — isi barisnya di `PPDB_UNIT_ID`:
+
+```javascript
+const PPDB_UNIT_ID = {
+  MADIN: 'MADRASAH DINIYAH'   // sisanya biarkan sebagai komentar
+};
+```
+
+Langkah B4 akan memberi tahu apakah ini perlu.
 
 ### B3. Isi kunci rahasia
 
@@ -67,15 +88,36 @@ tempatnya hanya di Script Properties kedua proyek.
 
 Pilih fungsi **`ujiPemasanganSinkronPpdb`** → **Run**, lalu buka **Execution log**.
 
-Fungsi ini **tidak menulis data apa pun**. Ia hanya melaporkan kolom mana yang
-sudah cocok dan mana yang belum. Pastikan baris terakhirnya berbunyi:
+Fungsi ini **tidak menulis data apa pun**. Ia membaca data yang sudah ada, lalu
+menunjukkan nilai apa yang akan ditulis dan apakah nilai itu sudah pernah
+dipakai:
 
 ```
-SIAP: kolom wajib (NIK dan Unit) sudah terpetakan.
+── Nilai yang AKAN ditulis modul ini ──
+  unit SMP   -> "SMP"   (BARU di sheet)
+  unit MA    -> "MA"    (BARU di sheet)
+  unit SMK   -> "SMK"   (sudah ada)
+  unit MADIN -> "MADIN" (BARU di sheet)
+  status_tinggal MUKIM     -> "Mukim"
+  status_tinggal NONMUKIM  -> "Non Mukim"
 ```
 
-Kalau masih ada kolom penting yang belum terpetakan, log akan menampilkan daftar
-header asli sheet Anda. Salin daftar itu dan sesuaikan `PPDB_PETA_KOLOM`.
+**Yang perlu Anda periksa hanya baris bertanda "BARU di sheet".** Wajar kalau
+`SMP`, `MA`, dan `MADIN` masih baru — belum ada santrinya. Tapi kalau Buku Induk
+sebenarnya menulis unit itu dengan ejaan lain, isi `PPDB_UNIT_ID` (langkah B2).
+Untuk membantu, fungsi ini juga mencetak isi sheet daftar unit Anda kalau
+ditemukan.
+
+Fungsi ini juga mencari fungsi pembuat ID bawaan Buku Induk dan melaporkan
+namanya kalau ada — ia **tidak menjalankannya**, karena fungsi semacam itu bisa
+menulis ke sheet atau menaikkan nomor urut. Kalau salah satu nama yang dilaporkan
+memang pembuat `siswa_id`, panggil dari `ppdbBuatSiswaId()` agar ID-nya seragam.
+
+Baris terakhir seharusnya sudah berbunyi:
+
+```
+SIAP menerima data dari PPDB.
+```
 
 ### B5. Sambungkan ke doPost Buku Induk
 
@@ -167,16 +209,37 @@ dan merupakan wewenang Buku Induk:
 
 | Kolom | Alasan | Diisi oleh |
 |---|---|---|
-| **Kelas** | Penempatan kelas baru ditentukan setelah daftar ulang | Admin unit |
-| **Kamar** | Penempatan kamar asrama diatur terpisah | Pengurus asrama |
-| **Wilayah** (desa/kecamatan/kabupaten) | PPDB hanya menyimpan alamat sebagai satu baris teks, sedangkan Buku Induk memakai dropdown wilayah resmi bertingkat | Admin unit |
+| `rt`, `rw`, `kode_prov` … `nama_desa` | PPDB menyimpan alamat sebagai satu baris teks, sedangkan Buku Induk memakai kode wilayah administrasi bertingkat. Menebaknya justru merusak rekap sebaran wilayah | Admin unit |
+| `nis` | Nomor induk siswa diberikan sekolah setelah santri resmi masuk | Admin unit |
+| `akta_file_id` | PPDB tidak meminta akta kelahiran saat pendaftaran daring | Admin unit |
+| `nama_wali` | PPDB hanya menyimpan nama ayah dan ibu | Admin unit |
 
-Alamat teks dari PPDB tetap dikirim dan masuk ke kolom `Alamat`, jadi admin tinggal
-memilih wilayahnya, bukan mengetik ulang dari nol.
+Alamat teks dari PPDB tetap masuk ke kolom `alamat_jalan`, jadi admin tinggal
+memilih wilayahnya lewat dropdown, bukan mengetik ulang dari nol.
 
-> Kalau Anda ingin wilayah ikut terisi otomatis, formulir PPDB perlu memakai
-> dropdown wilayah yang sama dengan Buku Induk. Itu perubahan terpisah yang bisa
-> dikerjakan menyusul.
+**Yang justru ikut terbawa otomatis:** `kk_file_id`, `ijazah_file_id`, dan
+`foto_file_id` diisi dengan ID berkas Drive milik PPDB. Karena kedua aplikasi
+memakai akun Google yang sama, Buku Induk cukup menaut ke berkas yang sudah ada
+— tidak ada unggah ulang dan tidak ada salinan ganda di Drive.
+
+### Saran: tambahkan dua kolom di sheet Siswa
+
+Sheet `Siswa` belum punya kolom `nik`. Tanpa itu, modul mencocokkan data lama dan
+baru memakai **nama + tanggal lahir**. Cara ini aman (bila meleset, akibatnya baris
+ganda yang kelihatan, bukan dua santri yang menyatu diam-diam), tetapi tidak
+setepat NIK.
+
+Kalau Anda menambahkan kolom berikut, modul **langsung memakainya** tanpa
+perubahan kode:
+
+| Kolom baru | Gunanya |
+|---|---|
+| `nik` | Pengenal paling tepat. PPDB sudah memastikan NIK tidak kembar dalam satu tahun ajaran |
+| `no_reg_ppdb` | Menelusuri balik satu baris Buku Induk ke data pendaftarannya |
+
+> NISN sengaja **tidak** dipakai sebagai pengenal. Di PPDB kolom itu boleh kosong
+> dan keunikannya tidak diperiksa, sehingga dua santri dengan NISN salah ketik
+> yang sama bisa tergabung menjadi satu baris.
 
 ---
 
@@ -187,7 +250,9 @@ memilih wilayahnya, bukan mengetik ulang dari nol.
 | Semua baris **Gagal**, pesan "Kunci sinkronisasi tidak cocok" | `BUKU_INDUK_KUNCI` dan `PPDB_KUNCI` berbeda | Samakan keduanya, lalu klik Kirim ulang |
 | "Balasan Buku Induk bukan JSON" | Web App Buku Induk tidak dipasang dengan akses **Anyone** | Deploy ulang dengan Who has access = Anyone |
 | "Aksi tidak dikenal: terimaDariPpdb" | Langkah B5 terlewat | Tambahkan aksi ke doPost Buku Induk, lalu deploy ulang |
-| "Kolom NIK dan Unit wajib ada" | Nama kolom di sheet berbeda dari daftar | Jalankan `ujiPemasanganSinkronPpdb`, sesuaikan `PPDB_PETA_KOLOM` |
+| Peringatan "Unit X belum pernah ada di sheet" | Unit itu memang baru, atau ejaannya berbeda | Kalau ejaannya berbeda, isi `PPDB_UNIT_ID`; kalau memang unit baru, abaikan |
+| Nilai tersimpan tidak sesuai ejaan sheet | `PPDB_PETA_NILAI` belum dicocokkan | Lihat nilai yang dicetak langkah B4, sesuaikan BAGIAN 2 |
+| `siswa_id` berbeda pola dari yang sudah ada | Buku Induk punya pembuat ID sendiri | Panggil fungsi itu dari `ppdbBuatSiswaId()` — B4 melaporkan nama kandidatnya |
 | Status berhenti di **Gagal** dan tidak dicoba lagi | Sudah 5 kali percobaan | Perbaiki sebabnya, lalu klik **Kirim ulang** secara manual |
 | Tombol "Tandai daftar ulang" tidak muncul | Pendaftar belum berstatus Diterima | Tetapkan Diterima dulu — ini penjagaan yang disengaja |
 | Data di Buku Induk tidak langsung terlihat | Buku Induk menyimpan cache | Tunggu pemanas cache, atau isi `ppdbSegarkanCache()` dengan fungsi invalidasi milik Buku Induk |
@@ -201,5 +266,6 @@ memilih wilayahnya, bukan mengetik ulang dari nol.
 - Modul penerima membandingkan kunci dengan cara yang waktunya tetap, sehingga
   tidak bisa ditebak karakter demi karakter.
 - Bila kunci salah, **tidak ada satu baris pun yang ditulis** ke Buku Induk.
-- Pengiriman memakai kunci NIK + unit, sehingga pengiriman berulang memperbarui
-  data yang ada, bukan menambah baris baru.
+- Pengiriman berulang memperbarui data yang ada, bukan menambah baris baru.
+  Pencocokannya memakai NIK + unit bila kolom `nik` tersedia, selebihnya
+  nama + tanggal lahir + unit.

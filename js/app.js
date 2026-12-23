@@ -140,6 +140,8 @@
      api('namaAksi', [a, b, c]) seperti sebelumnya; peta ini yang mengubah
      urutan argumen menjadi kunci JSON yang dipahami doPost di Kode.gs. */
   var ARG_API = {
+    // Beberapa aksi BACA dalam satu panggilan (lihat Data._kirim).
+    batch: ['token', 'calls'],
     getBootstrap: [],
     doLogin: ['username', 'password'],
     doLogout: ['token'],
@@ -193,6 +195,11 @@
 
     var badan = { action: fn };
     (ARG_API[fn] || []).forEach(function (kunci, i) { badan[kunci] = (args || [])[i]; });
+    // _fresh: paksa server membaca ulang dari Spreadsheet (tombol Segarkan).
+    // _sesudah: aksi baca yang dijalankan server pada eksekusi yang sama,
+    //           supaya "simpan lalu muat ulang" cukup satu perjalanan.
+    if (opts.fresh) badan._fresh = true;
+    if (opts.sesudah) badan._sesudah = opts.sesudah;
 
     var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
     var jamPutus = setTimeout(function () { if (ctrl) ctrl.abort(); }, TIMEOUT_MS);
@@ -206,7 +213,7 @@
       if (!opts.silent) busy(-1);
     };
 
-    var permintaan = (fn === 'getBootstrap')
+    var permintaan = (fn === 'getBootstrap' && !opts.fresh)
       ? fetch(GAS_URL + '?action=getBootstrap', { method: 'GET', signal: ctrl && ctrl.signal })
       : fetch(GAS_URL, {
         method: 'POST',
@@ -247,18 +254,186 @@
       if (res === null || res === undefined) {
         throw new Error('Server tidak mengembalikan data. Muat ulang halaman, lalu coba lagi.');
       }
-      var msg = String(res.message || 'Permintaan gagal.');
-      var e = new Error(msg.replace(/^(SESI_HABIS|AKSES_DITOLAK):\s*/, ''));
-      if (msg.indexOf('SESI_HABIS:') === 0) { e.silent = true; sessionExpired(e.message); }
-      else if (msg.indexOf('AKSES_DITOLAK:') === 0) { e.silent = true; toast(e.message, 'warn', 'Akses ditolak'); }
-      throw e;
+      throw galatDariBalasan(res);
     });
+  }
+
+  /** Satu tempat penerjemah kegagalan, dipakai juga oleh sub-hasil batch. */
+  function galatDariBalasan(res) {
+    var msg = String((res && res.message) || 'Permintaan gagal.');
+    var e = new Error(msg.replace(/^(SESI_HABIS|AKSES_DITOLAK):\s*/, ''));
+    if (msg.indexOf('SESI_HABIS:') === 0) { e.silent = true; sessionExpired(e.message); }
+    else if (msg.indexOf('AKSES_DITOLAK:') === 0) { e.silent = true; toast(e.message, 'warn', 'Akses ditolak'); }
+    return e;
   }
 
   function sessionExpired(msg) {
     clearSession();
     toast(msg || 'Sesi Anda telah berakhir. Silakan masuk kembali.', 'warn', 'Sesi berakhir');
     navigateTo('login', { force: true });
+  }
+
+  /* ---------- Lapisan data (standar gas-scale-turbo2) ---------- */
+  //
+  // Tiga hal yang dikerjakan lapisan ini:
+  //   1. Menampilkan data yang sudah ada seketika, lalu menyegarkannya di latar
+  //      (stale-while-revalidate) — pindah menu terasa tanpa jeda.
+  //   2. Menggabungkan semua pembacaan pada tik yang sama jadi satu panggilan
+  //      'batch', sehingga satu halaman = satu perjalanan ke server.
+  //   3. Menolak permintaan kembar: dua klik cepat pada menu yang sama
+  //      menumpang satu permintaan, bukan membuat dua.
+  //
+  // Hasilnya SENGAJA tidak disimpan ke sessionStorage/localStorage. Data ini
+  // memuat NIK, tanggal lahir, dan alamat anak-anak; menyimpannya di peramban
+  // hanya menambah tempat kebocoran demi penghematan yang kecil saat F5.
+
+  var BACA = {
+    getBootstrap: 1, cekSesi: 1, cekStatusPendaftar: 1, getDataPendaftar: 1,
+    getDetailPendaftar: 1, getDashboardStats: 1, getPengaturanAdmin: 1,
+    listAkun: 1, getLogTerbaru: 1, getStatusSinkron: 1
+  };
+  var BATCH_MAKS = 10;
+
+  var Data = {
+    isi: {}, terbang: {}, antre: null, epoch: 0, SEGAR: 30000,
+
+    kunci: function (fn, args) { return fn + '|' + JSON.stringify(args || []); },
+
+    /**
+     * Membaca data. Bila sudah ada dan belum basi, kembalikan seketika dan
+     * segarkan di latar; opts.saatSegar dipanggil bila hasil latar berbeda.
+     * opts.paksa menembus semua cache, termasuk cache di server (_fresh).
+     */
+    ambil: function (fn, args, opts) {
+      opts = opts || {};
+      var k = this.kunci(fn, args), e = this.isi[k];
+      if (e && !opts.paksa && !e.basi) {
+        if (Date.now() - e.t > (opts.ttl || this.SEGAR)) this._jaringan(fn, args, k, true, opts);
+        return Promise.resolve(e.d);
+      }
+      return this._jaringan(fn, args, k, false, opts);
+    },
+
+    _jaringan: function (fn, args, k, latar, opts) {
+      var self = this, ep = this.epoch;
+      if (this.terbang[k] && !opts.paksa) return this.terbang[k];
+      var pr = this._antre(fn, args, latar || !!opts.silent, !!opts.paksa)
+        .then(function (res) {
+          delete self.terbang[k];
+          // Hasil latar yang berangkat sebelum sebuah penyimpanan sudah usang.
+          if (latar && ep !== self.epoch) return res;
+          var lama = self.isi[k];
+          self.isi[k] = { d: res, t: Date.now() };
+          if (latar && opts.saatSegar &&
+              JSON.stringify(lama && lama.d && lama.d.data) !== JSON.stringify(res && res.data)) {
+            try { opts.saatSegar(res); } catch (e2) { /* jangan sampai menggagalkan muat */ }
+          }
+          return res;
+        }, function (err) {
+          delete self.terbang[k];
+          if (latar) return null;      // kegagalan penyegaran latar tidak mengganggu layar
+          throw err;
+        });
+      this.terbang[k] = pr;
+      return pr;
+    },
+
+    _antre: function (fn, args, diam, paksa) {
+      var self = this;
+      return new Promise(function (ok, gagal) {
+        if (!self.antre) { self.antre = []; setTimeout(function () { self._kirim(); }, 0); }
+        self.antre.push({ fn: fn, args: args, ok: ok, gagal: gagal, diam: diam, paksa: paksa });
+      });
+    },
+
+    _kirim: function () {
+      var q = this.antre; this.antre = null;
+      if (!q || !q.length) return;
+
+      // Permintaan _fresh dikirim sendiri-sendiri: ia sengaja menembus cache.
+      var sendiri = q.filter(function (j) { return j.paksa || j.fn === 'getBootstrap'; });
+      var gabung = q.filter(function (j) { return !j.paksa && j.fn !== 'getBootstrap'; });
+
+      sendiri.forEach(function (j) {
+        api(j.fn, j.args, { silent: j.diam, fresh: j.paksa }).then(j.ok, j.gagal);
+      });
+
+      while (gabung.length) {
+        var paket = gabung.splice(0, BATCH_MAKS);
+        if (paket.length === 1) {
+          var j1 = paket[0];
+          api(j1.fn, j1.args, { silent: j1.diam }).then(j1.ok, j1.gagal);
+          continue;
+        }
+        (function (paket) {
+          var calls = paket.map(function (j) {
+            var o = { action: j.fn };
+            (ARG_API[j.fn] || []).forEach(function (nama, i) {
+              if (nama !== 'token') o[nama] = (j.args || [])[i];
+            });
+            return o;
+          });
+          api('batch', [S.token, calls], { silent: paket.every(function (j) { return j.diam; }) })
+            .then(function (res) {
+              var hasil = (res && res.data) || [];
+              paket.forEach(function (j, i) {
+                var r = hasil[i];
+                if (r && r.success) j.ok(r);
+                else j.gagal(galatDariBalasan(r));
+              });
+            }, function (err) { paket.forEach(function (j) { j.gagal(err); }); });
+        })(paket);
+      }
+    },
+
+    /**
+     * Dipanggil setelah menyimpan. Seluruh cache ditandai basi, dan hasil
+     * pembacaan yang dititipkan lewat _sesudah langsung mengisi cache — jadi
+     * layar terbarui tanpa perjalanan kedua, dan orang yang baru menekan
+     * Simpan tidak pernah melihat data lamanya sendiri.
+     */
+    setelahTulis: function (diminta, hasil) {
+      this.epoch++;
+      var isi = this.isi, self = this;
+      Object.keys(isi).forEach(function (k) { isi[k].basi = true; });
+      (hasil || []).forEach(function (r, i) {
+        var q = diminta && diminta[i];
+        if (r && r.success && q) self.isi[self.kunci(q[0], q[1] || [])] = { d: r, t: Date.now() };
+      });
+    },
+
+    kosongkan: function () { this.isi = {}; this.terbang = {}; this.epoch++; },
+
+    /** Ambil lebih dulu saat peramban senggang, atau segera bila user berniat. */
+    prefetch: function (daftar, segera) {
+      var self = this;
+      var kerja = function () {
+        daftar.forEach(function (x) {
+          var k = self.kunci(x[0], x[1] || []);
+          if (!self.isi[k] && !self.terbang[k]) {
+            self._jaringan(x[0], x[1] || [], k, true, { silent: true });
+          }
+        });
+      };
+      if (segera) kerja();
+      else if (window.requestIdleCallback) requestIdleCallback(kerja, { timeout: 2500 });
+      else setTimeout(kerja, 900);
+    }
+  };
+
+  /** Data yang dibutuhkan tiap halaman panel — dipakai render DAN prefetch,
+   *  supaya yang diambil lebih dulu persis yang nanti dipakai. */
+  function dataHalaman(id) {
+    switch (id) {
+      case 'dashboard':  return [['getDashboardStats', [S.token]]];
+      case 'data':
+      case 'verifikasi':
+      case 'rekap':      return [['getDataPendaftar', [S.token]]];
+      case 'pengaturan': return [['getPengaturanAdmin', [S.token]]];
+      case 'akun':       return [['listAkun', [S.token]], ['getLogTerbaru', [S.token, 30]]];
+      case 'sinkron':    return [['getStatusSinkron', [S.token]]];
+      default:           return [];
+    }
   }
 
   /* ---------- Sesi ---------- */
@@ -272,6 +447,7 @@
   }
   function clearSession() {
     S.token = null; S.user = null; S.cache = {}; S.sel = {};
+    Data.kosongkan();                 // cache pengguna sebelumnya tidak boleh tertinggal
     try { localStorage.removeItem(TOKEN_KEY); } catch (e) { /* abaikan */ }
     renderPanelNav();
   }
@@ -1107,13 +1283,23 @@
     var btn = $('#btnLogin');
     btn.disabled = true;
     btn.textContent = 'Memverifikasi…';
-    api('doLogin', [u.value.trim().toLowerCase(), p.value]).then(function (res) {
+    // Statistik dashboard dititipkan pada panggilan login ini juga, supaya
+    // masuk -> dashboard cukup satu perjalanan, bukan dua.
+    api('doLogin', [u.value.trim().toLowerCase(), p.value],
+      { sesudah: [['getDashboardStats', {}]] }).then(function (res) {
       var d = res.data;
       saveSession(d.token, { username: d.username, nama: d.nama, peran: d.peran }, $('#loginRemember').checked);
       p.value = '';
       S.cache = {};
+      Data.kosongkan();
+      var titipan = res.sesudah && res.sesudah[0];
+      if (titipan && titipan.success) {
+        S.cache.dashboard = titipan.data;
+        Data.isi[Data.kunci('getDashboardStats', [d.token])] = { d: titipan, t: Date.now() };
+      }
       toast('Selamat datang, ' + d.nama + '.', 'success', 'Masuk berhasil');
       navigateTo('dashboard', { force: true });
+      prefetchSaatSenggang();
     }).catch(function (err) {
       var box = $('#loginError');
       box.textContent = err.message;
@@ -1250,14 +1436,17 @@
   /* ---------- Dashboard ---------- */
   ENTER.dashboard = function () { loadDashboard(); };
 
-  function loadDashboard() {
+  function loadDashboard(paksa) {
     var box = $('#inner-dashboard');
     if (S.cache.dashboard) renderDashboard(S.cache.dashboard);
     else box.innerHTML = skeleton(4);
-    api('getDashboardStats', [S.token], { silent: !!S.cache.dashboard }).then(function (res) {
+    var pakai = function (res) {
       S.cache.dashboard = res.data;
       if (S.current === 'dashboard') renderDashboard(res.data);
-    }).catch(fail);
+    };
+    Data.ambil('getDashboardStats', [S.token], {
+      silent: !!S.cache.dashboard, paksa: !!paksa, saatSegar: pakai
+    }).then(pakai).catch(fail);
   }
 
   function renderDashboard(d) {
@@ -1340,7 +1529,7 @@
   var debTable = debounce(function () { renderDataTable(); }, 180);
 
   function fetchData(opts) {
-    return api('getDataPendaftar', [S.token], opts).then(function (res) {
+    return Data.ambil('getDataPendaftar', [S.token], opts).then(function (res) {
       S.cache.data = res.data;
       var ada = {};
       res.data.rows.forEach(function (r) { ada[r.noReg] = true; });
@@ -1518,9 +1707,13 @@
       S.sel = {};
       renderDataTable();
       renderPanelNav();
-      api('updateStatusMassal', [S.token, noRegs, status, catatan]).then(function (res) {
+      api('updateStatusMassal', [S.token, noRegs, status, catatan],
+        { sesudah: [['getDashboardStats', {}]] }).then(function (res) {
         toast(res.message, 'success', 'Status diperbarui');
-        delete S.cache.dashboard;
+        Data.setelahTulis([['getDashboardStats', [S.token]]], res.sesudah);
+        var titipan = res.sesudah && res.sesudah[0];
+        S.cache.dashboard = (titipan && titipan.success) ? titipan.data : null;
+        if (!S.cache.dashboard) delete S.cache.dashboard;
         if (catEl) catEl.value = '';
       }).catch(function (err) {
         backup.forEach(function (b) { b.row.status = b.status; b.row.catatan = b.catatan; });
@@ -1677,9 +1870,13 @@
       if (row) row.status = status;
       drawDetail();
       renderPanelNav();
-      api('updateStatusMassal', [S.token, [d.noReg], status, ket]).then(function (res) {
+      api('updateStatusMassal', [S.token, [d.noReg], status, ket],
+        { sesudah: [['getDashboardStats', {}]] }).then(function (res) {
         toast(res.message, 'success', 'Keputusan tersimpan');
-        delete S.cache.dashboard;
+        Data.setelahTulis([['getDashboardStats', [S.token]]], res.sesudah);
+        var titipan = res.sesudah && res.sesudah[0];
+        if (titipan && titipan.success) S.cache.dashboard = titipan.data;
+        else delete S.cache.dashboard;
       }).catch(function (err) {
         d.status = prev.status; d.catatan = prev.catatan;
         if (row) row.status = prev.rowStatus;
@@ -1798,7 +1995,7 @@
     } else {
       box.innerHTML = skeleton(3);
     }
-    api('getPengaturanAdmin', [S.token], { silent: !!S.cache.pengaturan }).then(function (res) {
+    Data.ambil('getPengaturanAdmin', [S.token], { silent: !!S.cache.pengaturan }).then(function (res) {
       S.cache.pengaturan = res.data;
       if (S.current === 'pengaturan' && !box.querySelector('#formPengaturan')) renderPengaturan(res.data);
     }).catch(fail);
@@ -1906,11 +2103,13 @@
         '</div>';
     }
     if (S.cache.akun) renderAkunRows();
-    api('listAkun', [S.token], { silent: !!S.cache.akun }).then(function (res) {
+    // Dua pembacaan ini berangkat pada tik yang sama, sehingga lapisan data
+    // menggabungkannya menjadi satu panggilan 'batch'.
+    Data.ambil('listAkun', [S.token], { silent: !!S.cache.akun }).then(function (res) {
       S.cache.akun = res.data;
       renderAkunRows();
     }).catch(fail);
-    api('getLogTerbaru', [S.token, 30], { silent: true }).then(function (res) {
+    Data.ambil('getLogTerbaru', [S.token, 30], { silent: true }).then(function (res) {
       $('#logList').innerHTML = (res.data || []).map(function (l) {
         return '<li><span class="lt">' + esc(l.waktu) + '</span><div><span class="la">' + esc(l.aksi) + '</span> · ' + esc(l.pengguna) + '</div>' +
           '<div class="small muted">' + esc(l.target) + (l.detail ? ' — ' + esc(l.detail) : '') + '</div></li>';
@@ -1993,11 +2192,11 @@
   /* ---------- Sinkronisasi ke Buku Induk (Admin) ---------- */
   ENTER.sinkron = function () { loadSinkron(); };
 
-  function loadSinkron() {
+  function loadSinkron(paksa) {
     var box = $('#inner-sinkron');
     if (S.cache.sinkron) renderSinkron(S.cache.sinkron);
     else box.innerHTML = skeleton(3);
-    api('getStatusSinkron', [S.token], { silent: !!S.cache.sinkron }).then(function (res) {
+    Data.ambil('getStatusSinkron', [S.token], { silent: !!S.cache.sinkron, paksa: !!paksa }).then(function (res) {
       S.cache.sinkron = res.data;
       if (S.current === 'sinkron') renderSinkron(res.data);
     }).catch(fail);
@@ -2100,7 +2299,7 @@
       navigateTo('cek');
     },
     'cek-unduh': function () { cekUnduh(); },
-    'dash-refresh': function () { delete S.cache.dashboard; loadDashboard(); },
+    'dash-refresh': function () { loadDashboard(true); },          // _fresh: baca ulang dari Spreadsheet
     'page': function (el) {
       var p = Number(el.getAttribute('data-page'));
       if (!p) return;
@@ -2125,7 +2324,7 @@
       updateRekapCount();
     },
     'rekap-export': function () { exportRekap(); },
-    'sinkron-segarkan': function () { delete S.cache.sinkron; loadSinkron(); },
+    'sinkron-segarkan': function () { loadSinkron(true); },        // _fresh: baca ulang dari Spreadsheet
     'sinkron-kirim': function () {
       confirmDialog('Kirim antrean ke Buku Induk?',
         'Santri yang sudah daftar ulang dan belum terkirim akan dikirim sekarang. Data yang sudah ada di Buku Induk diperbarui, bukan digandakan.',
@@ -2251,40 +2450,207 @@
     return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
   }
 
+  /* ---------- Ambil lebih dulu ---------- */
+  //
+  // Dua lapis: saat peramban senggang (menu milik peran ini), dan saat kursor
+  // atau jari mendekati sebuah menu. Yang kedua memberi selisih 100-300 ms
+  // sebelum klik benar-benar terjadi — cukup untuk membuat halaman terasa
+  // langsung terbuka.
+
+  var niatTerakhir = {};
+
+  function pasangPrefetchNiat() {
+    ['mouseover', 'touchstart', 'focusin'].forEach(function (ev) {
+      document.addEventListener(ev, function (e) {
+        var t = e.target && e.target.closest && e.target.closest('[data-action="go"][data-view]');
+        if (!t || !S.token) return;
+        var id = t.getAttribute('data-view');
+        if (PANEL_IDS.indexOf(id) === -1) return;
+        if (Date.now() - (niatTerakhir[id] || 0) < 30000) return;   // jangan beruntun
+        niatTerakhir[id] = Date.now();
+        Data.prefetch(dataHalaman(id), true);
+      }, { passive: true });
+    });
+  }
+
+  function prefetchSaatSenggang() {
+    if (!S.token || !S.user) return;
+    var menu = PANEL_MENU.filter(function (m) { return m.peran.indexOf(S.user.peran) !== -1; });
+    var daftar = [];
+    menu.slice(0, 3).forEach(function (m) { daftar = daftar.concat(dataHalaman(m.id)); });
+    if (daftar.length) Data.prefetch(daftar);
+  }
+
+  /* ---------- Progressive Web App ---------- */
+  //
+  // Tiga hal: mendaftarkan service worker, menawarkan pemasangan ke layar
+  // utama, dan memberi tahu dengan jujur saat koneksi hilang. Yang terakhir
+  // penting untuk PPDB: banyak wali mengisi formulir dari HP dengan sinyal
+  // naik-turun, dan diam-diam gagal jauh lebih buruk daripada diberi tahu.
+
+  var swMenunggu = null;
+
+  function pasangServiceWorker() {
+    if (!('serviceWorker' in navigator)) return;
+    // Service worker butuh HTTPS (localhost dikecualikan peramban).
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').then(function (reg) {
+        // Versi baru sudah terpasang dan menunggu giliran.
+        if (reg.waiting) tawarkanPembaruan(reg.waiting);
+        reg.addEventListener('updatefound', function () {
+          var baru = reg.installing;
+          if (!baru) return;
+          baru.addEventListener('statechange', function () {
+            if (baru.state === 'installed' && navigator.serviceWorker.controller) {
+              tawarkanPembaruan(baru);
+            }
+          });
+        });
+      }).catch(function () {
+        /* Pendaftaran gagal bukan alasan menggagalkan aplikasi. */
+      });
+
+      var sedangMuatUlang = false;
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (sedangMuatUlang) return;
+        sedangMuatUlang = true;
+        window.location.reload();
+      });
+    });
+  }
+
+  function tawarkanPembaruan(sw) {
+    swMenunggu = sw;
+    var bar = $('#barPembaruan');
+    if (bar) bar.hidden = false;
+  }
+
+  function pasangTombolPasang() {
+    var tombol = $('#btnPasang');
+    if (!tombol) return;
+    var tawaran = null;
+
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      tawaran = e;
+      tombol.hidden = false;
+    });
+
+    tombol.addEventListener('click', function () {
+      if (!tawaran) return;
+      tawaran.prompt();
+      tawaran.userChoice.then(function (hasil) {
+        if (hasil && hasil.outcome === 'accepted') {
+          tombol.hidden = true;
+          toast('Aplikasi dipasang di layar utama.', 'success', 'Terpasang');
+        }
+        tawaran = null;
+      });
+    });
+
+    window.addEventListener('appinstalled', function () { tombol.hidden = true; });
+
+    // Sudah dibuka sebagai aplikasi terpasang: tombolnya tidak ada gunanya.
+    if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) {
+      tombol.hidden = true;
+    }
+  }
+
+  function pasangPantauJaringan() {
+    var bar = $('#barOffline');
+    var perbarui = function () {
+      var offline = (navigator.onLine === false);
+      if (bar) bar.hidden = !offline;
+      setText('#headerStatus', offline ? 'STATUS: OFFLINE' : 'STATUS: ONLINE');
+    };
+    window.addEventListener('online', perbarui);
+    window.addEventListener('offline', perbarui);
+    perbarui();
+  }
+
+  function pasangTombolMuatUlang() {
+    var tombol = $('#btnMuatUlang');
+    if (!tombol) return;
+    tombol.addEventListener('click', function () {
+      if (swMenunggu) swMenunggu.postMessage('LEWATI_TUNGGU');
+      else window.location.reload();
+    });
+  }
+
+  /**
+   * Halaman tujuan dari alamat, mis. .../index.html#/cek
+   *
+   * Dipakai pintasan PWA ("Daftar sekarang", "Cek status") dan tautan yang
+   * dibagikan panitia. Hanya halaman publik yang diterima: halaman panel
+   * tetap harus lewat login.
+   */
+  var HASH_PUBLIK = ['beranda', 'alur', 'formulir', 'cek', 'login'];
+
+  function viewDariHash() {
+    var h = String(window.location.hash || '').replace(/^#\/?/, '').split(/[?&]/)[0].toLowerCase();
+    return HASH_PUBLIK.indexOf(h) !== -1 ? h : null;
+  }
+
   function boot() {
     initTheme();
     $('#tanggalLahir').max = tanggalHariIni();
     bindPublic();
     bindPanel();
+    pasangPrefetchNiat();
+    pasangServiceWorker();
+    pasangTombolPasang();
+    pasangTombolMuatUlang();
+    pasangPantauJaringan();
     restoreDraft();
     renderPanelNav();
 
     var token = null;
     try { token = localStorage.getItem(TOKEN_KEY); } catch (e) { token = null; }
 
-    var pBoot = api('getBootstrap', [], { silent: true }).then(function (res) {
-      renderPublicShell(res.data);
-    }).catch(function (err) {
+    // Konfigurasi publik dan pemeriksaan sesi berangkat bersama dalam SATU
+    // panggilan. Sebelumnya dua panggilan terpisah: sama-sama paralel, tetapi
+    // dua eksekusi Apps Script, dan eksekusi itulah yang mahal.
+    var gagalKonfigurasi = function (err) {
       $('#berandaJenjang').innerHTML = '<div class="error-box is-open" role="alert">Konfigurasi belum dapat dimuat: ' + esc(err.message) + '</div>';
       setText('#headerStatus', 'STATUS: GANGGUAN');
-    });
+    };
+    var lupakanToken = function () {
+      try { localStorage.removeItem(TOKEN_KEY); } catch (e) { /* abaikan */ }
+    };
 
-    var pSesi = token
-      ? api('cekSesi', [token], { silent: true }).then(function (res) {
-        S.token = token;
-        S.user = res.data;
-        renderPanelNav();
-      }).catch(function () {
-        try { localStorage.removeItem(TOKEN_KEY); } catch (e) { /* abaikan */ }
-      })
-      : Promise.resolve();
+    var pAwal;
+    if (token) {
+      pAwal = api('batch', [token, [{ action: 'getBootstrap' }, { action: 'cekSesi' }]], { silent: true })
+        .then(function (res) {
+          var hasil = (res && res.data) || [];
+          if (hasil[0] && hasil[0].success) {
+            Data.isi[Data.kunci('getBootstrap', [])] = { d: hasil[0], t: Date.now() };
+            renderPublicShell(hasil[0].data);
+          } else {
+            gagalKonfigurasi(galatDariBalasan(hasil[0]));
+          }
+          if (hasil[1] && hasil[1].success) {
+            S.token = token;
+            S.user = hasil[1].data;
+            renderPanelNav();
+          } else {
+            lupakanToken();
+          }
+        })
+        .catch(function (err) { gagalKonfigurasi(err); lupakanToken(); });
+    } else {
+      pAwal = api('getBootstrap', [], { silent: true })
+        .then(function (res) { renderPublicShell(res.data); })
+        .catch(gagalKonfigurasi);
+    }
 
-    Promise.all([pBoot, pSesi]).then(function () {
+    Promise.all([pAwal]).then(function () {
       var boot = $('#bootScreen');
       boot.classList.add('is-done');
       setTimeout(function () { boot.hidden = true; }, 260);
-      navigateTo('beranda', { noScroll: true, silent: true });
+      navigateTo(viewDariHash() || 'beranda', { noScroll: true, silent: true });
       aturCtaTempel();
+      prefetchSaatSenggang();
     });
   }
 

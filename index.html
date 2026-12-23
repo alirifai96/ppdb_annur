@@ -14,10 +14,30 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
 
   <link rel="stylesheet" href="css/style.css">
+
+  <!-- Progressive Web App: bisa dipasang ke layar utama dan dibuka tanpa sinyal -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#047857" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#081219" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="PPDB An-Nur">
 </head>
 <body data-mode="public">
 
   <div id="busyBar" class="busy-bar" aria-hidden="true"></div>
+
+  <!-- Pemberitahuan jaringan & pembaruan aplikasi -->
+  <div id="barOffline" class="bar-sistem bar-offline" role="status" hidden>
+    <i class="bi bi-wifi-off" aria-hidden="true"></i>
+    <span>Tidak ada koneksi. Isian formulir tetap tersimpan di perangkat ini.</span>
+  </div>
+  <div id="barPembaruan" class="bar-sistem bar-pembaruan" role="status" hidden>
+    <span>Versi baru tersedia.</span>
+    <button type="button" class="btn btn-sm" id="btnMuatUlang">Muat ulang</button>
+  </div>
 
   <!-- Layar pembuka (ditutup setelah konfigurasi dimuat) -->
   <div id="bootScreen" class="boot" role="status" aria-live="polite">
@@ -61,6 +81,9 @@
       </nav>
       <div class="header-right">
         <span class="header-status" id="headerStatus">STATUS: ONLINE</span>
+        <button class="btn btn-sm btn-pasang" type="button" id="btnPasang" hidden>
+          <i class="bi bi-download" aria-hidden="true"></i> <span>Pasang aplikasi</span>
+        </button>
         <button class="icon-btn" type="button" id="themeToggleTop" aria-label="Ganti mode gelap / terang" onclick="toggleTheme()">
           <i class="bi bi-moon-stars" aria-hidden="true"></i>
         </button>

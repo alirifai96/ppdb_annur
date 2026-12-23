@@ -1384,3 +1384,30 @@ table.grid td.td-actions { text-align: right; white-space: nowrap; }
 @media (min-width: 768px) {
   .stepper .s { padding: 11px 8px; }
 }
+
+/* ============================================================
+   PWA — bilah sistem & tombol pasang
+   ============================================================ */
+.bar-sistem {
+  position: sticky; top: 0; z-index: 60;
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 16px;
+  font-size: 13.5px; font-weight: 600;
+  animation: barMasuk .22s ease-out;
+}
+@keyframes barMasuk { from { transform: translateY(-100%); } to { transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .bar-sistem { animation: none; } }
+
+.bar-offline { background: #7C2D12; color: #FFEDD5; }
+.bar-pembaruan { background: var(--p700); color: #fff; justify-content: space-between; }
+.bar-pembaruan .btn {
+  background: rgba(255, 255, 255, .18); color: #fff;
+  border: 1px solid rgba(255, 255, 255, .4);
+}
+.bar-pembaruan .btn:hover { background: rgba(255, 255, 255, .28); }
+
+.btn-pasang { white-space: nowrap; }
+/* Di layar sempit, tombol pasang cukup ikonnya saja. */
+@media (max-width: 560px) {
+  .btn-pasang span { display: none; }
+}

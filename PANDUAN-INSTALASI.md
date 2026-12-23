@@ -4,10 +4,40 @@ Aplikasi ini sekarang terdiri dari dua bagian yang dipasang terpisah:
 
 | Bagian | Isi | Dipasang di |
 |---|---|---|
-| **Backend** | `Kode.gs` | Google Apps Script (jadi REST API JSON) |
-| **Frontend** | `index.html`, `css/`, `js/` | GitHub Pages (situs statis) |
+| **Backend** | `Kode.gs`, `MigrasiDataLama.gs`, `appsscript.json` | Google Apps Script (jadi REST API JSON) |
+| **Frontend** | `index.html`, `css/`, `js/`, `icons/`, `manifest.json`, `sw.js` | GitHub Pages (situs statis) |
 
 Urutannya **wajib backend dulu**, karena frontend memerlukan URL `/exec` yang baru didapat setelah backend dipasang.
+
+---
+
+## Yang baru di versi 2.0
+
+Tiga hal berikut tidak ada di versi sebelumnya. Dua di antaranya perlu
+dijalankan sekali saat memasang:
+
+| Hal | Yang perlu dilakukan |
+|---|---|
+| **Standar performa** — cache berlapis, agar pindah menu terasa tanpa jeda | Jalankan `pasangPemanasCache()` sekali dari editor Apps Script |
+| **PWA** — aplikasi bisa dipasang di layar utama HP dan tetap terbuka tanpa sinyal | Tidak ada langkah tambahan, asalkan **Enforce HTTPS** dicentang di Settings → Pages |
+| **Migrasi data lama** — memindahkan pendaftar dari PPDB versi HtmlService | Isi `MIGRASI_SUMBER` di `MigrasiDataLama.gs`, jalankan `pindaiMigrasi()` lalu `jalankanMigrasi()` |
+
+Dua catatan yang perlu diketahui sejak awal:
+
+- **Data yang diedit langsung di Spreadsheet** baru terlihat di aplikasi paling
+  lama 1 jam. Untuk langsung, jalankan `bersihkanCache()` atau tekan tombol
+  **Segarkan** di halaman yang bersangkutan.
+- **Kata sandi panitia dari aplikasi lama tidak bisa ikut pindah** — cara
+  pengamanannya berbeda. Modul migrasi membuatkan sandi sementara untuk tiap
+  akun dan mencetaknya di Log eksekusi.
+
+Fungsi lain yang berguna, dijalankan dari editor Apps Script:
+
+| Fungsi | Gunanya |
+|---|---|
+| `resetSandiAdmin()` | Membuat sandi admin baru bila yang lama hilang |
+| `bersihkanCache()` | Memaksa aplikasi membaca ulang dari Spreadsheet |
+| `hangatkanCache()` | Memanaskan cache sekali, di luar jadwal pemicu |
 
 ---
 
