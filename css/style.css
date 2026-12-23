@@ -1411,3 +1411,64 @@ table.grid td.td-actions { text-align: right; white-space: nowrap; }
 @media (max-width: 560px) {
   .btn-pasang span { display: none; }
 }
+
+/* ============================================================
+   Tenggat gelombang di halaman depan
+   ============================================================ */
+.tenggat {
+  display: inline-flex; align-items: center; gap: 12px;
+  margin-top: 18px; padding: 11px 16px 11px 14px;
+  background: rgba(255, 255, 255, .14);
+  border: 1.5px solid rgba(255, 255, 255, .34);
+  border-radius: 14px;
+}
+.tenggat .tg-angka {
+  font-size: 30px; font-weight: 700; line-height: 1; color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+.tenggat .tg-teks { display: grid; gap: 2px; line-height: 1.25; }
+.tenggat .tg-teks strong { font-size: 13.5px; font-weight: 700; color: #fff; }
+.tenggat .tg-teks span { font-size: 12px; color: rgba(255, 255, 255, .82); }
+
+/* Mendesak: tujuh hari terakhir memakai aksen terakota, bukan sekadar teks merah */
+.tenggat.is-mendesak { background: rgba(194, 65, 12, .26); border-color: rgba(255, 237, 213, .55); }
+
+/* Di halaman terang (bukan hero gelap) */
+.tenggat.on-light { background: #ECFDF5; border-color: #A7F3D0; }
+.tenggat.on-light .tg-angka,
+.tenggat.on-light .tg-teks strong { color: #065F46; }
+.tenggat.on-light .tg-teks span { color: #047857; }
+
+@media (max-width: 560px) {
+  .tenggat { width: 100%; box-sizing: border-box; }
+}
+
+/* ============================================================
+   Unggah berkas: tombol kamera & pilih berkas
+   ============================================================ */
+/* Masukan aslinya disembunyikan dari mata, bukan dari pembaca layar maupun
+   dari papan ketik — tombol di bawahnya yang memicunya. */
+.upload-box .u-input {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.upload-box .u-aksi { display: flex; gap: 8px; flex-wrap: wrap; }
+.upload-box .u-aksi .btn { flex-grow: 1; min-height: 44px; justify-content: center; }
+.upload-box .u-kamera { background: var(--p800); color: #fff; border-color: var(--p800); }
+.upload-box .u-kamera:hover { background: var(--p900); border-color: var(--p900); }
+
+/* Hasil pengecilan foto: angka sebelum dan sesudah, bukan sekadar "dikompres" */
+.upload-box .u-kecil {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-family: 'JetBrains Mono', monospace; font-size: 11px;
+  color: var(--p900); background: var(--p100);
+  border-radius: 8px; padding: 5px 9px;
+}
+
+/* Tautan bantuan kecil di sebelah kanan label kolom */
+.field-label { position: relative; }
+.field-bantu {
+  float: right; font-size: 12px; font-weight: 700;
+  color: var(--p800); text-decoration: none;
+}
+.field-bantu:hover { color: var(--p900); text-decoration: underline; }

@@ -138,6 +138,15 @@
         <div class="hero-grid">
           <div>
             <span class="status-pill" id="statusPendaftaran">Pendaftaran dibuka · T.A. 2026/2027</span>
+            <!-- Tenggat gelombang. Riset: separuh wali santri gagal menemukannya
+                 saat tersembunyi di halaman lain, sebagian sampai mencari ke Instagram. -->
+            <div class="tenggat" id="tenggat" hidden>
+              <span class="tg-angka mono" id="tenggatAngka">0</span>
+              <span class="tg-teks">
+                <strong id="tenggatLabel">hari lagi</strong>
+                <span id="tenggatTanggal">Ditutup —</span>
+              </span>
+            </div>
             <h1 id="h-beranda">Pendaftaran Santri &amp;<br>
               <span class="grad">Siswa Baru An-Nur</span>
             </h1>
@@ -376,8 +385,13 @@
               <span class="field-error">NIK harus tepat 16 digit angka.</span>
             </div>
             <div class="field" data-field>
-              <label class="field-label" for="nisn">NISN <span class="field-hint">Opsional</span></label>
-              <input class="input num" id="nisn" name="nisn" type="text" inputmode="numeric" pattern="(\d{10})?" maxlength="10" autocomplete="off" placeholder="10 digit, jika ada">
+              <label class="field-label" for="nisn">NISN <span class="field-hint">Opsional</span>
+                <!-- Riset: wali yang tidak hafal NISN cenderung mengisi angka asal
+                     supaya formulir mau lanjut. Lebih baik diberi jalan mencarinya. -->
+                <a class="field-bantu" href="https://nisn.data.kemendikdasmen.go.id/" target="_blank" rel="noopener">Tidak hafal?</a>
+              </label>
+              <input class="input num" id="nisn" name="nisn" type="text" inputmode="numeric" pattern="(\d{10})?" maxlength="10" autocomplete="off" placeholder="10 digit, boleh dikosongkan">
+              <span class="field-hint">Dikosongkan juga tidak apa-apa — panitia melengkapinya saat daftar ulang.</span>
               <span class="field-error">NISN harus 10 digit atau dikosongkan.</span>
             </div>
           </div>
@@ -471,22 +485,66 @@
           <div class="stack" style="gap:12px">
             <div class="upload-box" data-berkas="KK">
               <div class="u-head"><span class="u-title">1. Kartu Keluarga (KK) <span class="req" style="color:var(--terracotta)">*</span></span><span class="chip miss" data-chip>BELUM ADA</span></div>
-              <input type="file" id="fileKK" accept="application/pdf,image/jpeg,image/png" aria-describedby="uKK">
+              <input type="file" class="u-input" id="fileKK" accept="application/pdf,image/jpeg,image/png" aria-describedby="uKK">
+              <!-- Masukan kedua khusus kamera. capture hanya berpengaruh di ponsel;
+                   di laptop tombolnya memang disembunyikan (lihat aturKameraBerkas). -->
+              <input type="file" class="u-input" id="camKK" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true">
+              <div class="u-aksi">
+                <button class="btn btn-sm u-kamera" type="button" data-kamera="KK" hidden>
+                  <i class="bi bi-camera" aria-hidden="true"></i> Ambil foto
+                </button>
+                <button class="btn btn-sm u-pilih" type="button" data-pilih="KK">
+                  <i class="bi bi-folder2-open" aria-hidden="true"></i> Pilih berkas
+                </button>
+              </div>
               <span class="u-status" id="uKK">PDF, JPG, atau PNG · maks 2 MB</span>
             </div>
             <div class="upload-box" data-berkas="KTP">
               <div class="u-head"><span class="u-title">2. KTP ayah / ibu / wali <span style="color:var(--terracotta)">*</span></span><span class="chip miss" data-chip>BELUM ADA</span></div>
-              <input type="file" id="fileKTP" accept="application/pdf,image/jpeg,image/png" aria-describedby="uKTP">
+              <input type="file" class="u-input" id="fileKTP" accept="application/pdf,image/jpeg,image/png" aria-describedby="uKTP">
+              <!-- Masukan kedua khusus kamera. capture hanya berpengaruh di ponsel;
+                   di laptop tombolnya memang disembunyikan (lihat aturKameraBerkas). -->
+              <input type="file" class="u-input" id="camKTP" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true">
+              <div class="u-aksi">
+                <button class="btn btn-sm u-kamera" type="button" data-kamera="KTP" hidden>
+                  <i class="bi bi-camera" aria-hidden="true"></i> Ambil foto
+                </button>
+                <button class="btn btn-sm u-pilih" type="button" data-pilih="KTP">
+                  <i class="bi bi-folder2-open" aria-hidden="true"></i> Pilih berkas
+                </button>
+              </div>
               <span class="u-status" id="uKTP">PDF, JPG, atau PNG · maks 2 MB</span>
             </div>
             <div class="upload-box" data-berkas="SKL">
               <div class="u-head"><span class="u-title">3. Ijazah / SKL / Rapor terakhir <span style="color:var(--terracotta)">*</span></span><span class="chip miss" data-chip>BELUM ADA</span></div>
-              <input type="file" id="fileSKL" accept="application/pdf,image/jpeg,image/png" aria-describedby="uSKL">
+              <input type="file" class="u-input" id="fileSKL" accept="application/pdf,image/jpeg,image/png" aria-describedby="uSKL">
+              <!-- Masukan kedua khusus kamera. capture hanya berpengaruh di ponsel;
+                   di laptop tombolnya memang disembunyikan (lihat aturKameraBerkas). -->
+              <input type="file" class="u-input" id="camSKL" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true">
+              <div class="u-aksi">
+                <button class="btn btn-sm u-kamera" type="button" data-kamera="SKL" hidden>
+                  <i class="bi bi-camera" aria-hidden="true"></i> Ambil foto
+                </button>
+                <button class="btn btn-sm u-pilih" type="button" data-pilih="SKL">
+                  <i class="bi bi-folder2-open" aria-hidden="true"></i> Pilih berkas
+                </button>
+              </div>
               <span class="u-status" id="uSKL">PDF, JPG, atau PNG · maks 2 MB</span>
             </div>
             <div class="upload-box" data-berkas="FOTO">
               <div class="u-head"><span class="u-title">4. Pas foto 3×4 <span class="field-hint">(opsional)</span></span><span class="chip opt" data-chip>OPSIONAL</span></div>
-              <input type="file" id="fileFOTO" accept="image/jpeg,image/png" aria-describedby="uFOTO">
+              <input type="file" class="u-input" id="fileFOTO" accept="image/jpeg,image/png" aria-describedby="uFOTO">
+              <!-- Masukan kedua khusus kamera. capture hanya berpengaruh di ponsel;
+                   di laptop tombolnya memang disembunyikan (lihat aturKameraBerkas). -->
+              <input type="file" class="u-input" id="camFOTO" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true">
+              <div class="u-aksi">
+                <button class="btn btn-sm u-kamera" type="button" data-kamera="FOTO" hidden>
+                  <i class="bi bi-camera" aria-hidden="true"></i> Ambil foto
+                </button>
+                <button class="btn btn-sm u-pilih" type="button" data-pilih="FOTO">
+                  <i class="bi bi-folder2-open" aria-hidden="true"></i> Pilih berkas
+                </button>
+              </div>
               <span class="u-status" id="uFOTO">JPG atau PNG · latar biru disarankan</span>
             </div>
           </div>

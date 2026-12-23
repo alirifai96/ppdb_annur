@@ -43,7 +43,7 @@
     cfg: null, token: null, user: null, current: null,
     cache: {},            // stale-while-revalidate: dashboard, data, akun, pengaturan
     sel: {},              // pilihan batch: { noReg: true }
-    filter: { q: '', status: '', jenjang: '', kategori: '' },
+    filter: { q: '', status: '', jenjang: '', kategori: '', urut: 'lama' },
     page: 1,
     rekap: { status: [], jenjang: '', kategori: '', jurusan: '', dari: '', sampai: '' },
     step: 1, berkas: {}, submitting: false, lastResult: null, lastNik: '',
@@ -777,6 +777,39 @@
     }).join('') || '<div class="empty"><i class="bi bi-info-circle" aria-hidden="true"></i><p>Belum ada jenjang yang dibuka.</p></div>';
   }
 
+  /**
+   * Menampilkan sisa hari sampai pendaftaran ditutup.
+   *
+   * Angkanya datang dari server (cfg.sisaHari), bukan dihitung di sini: jam
+   * perangkat wali santri sering meleset, dan hitung mundur yang salah soal
+   * tenggat lebih menyesatkan daripada tidak ada hitung mundur sama sekali.
+   */
+  function renderTenggat(cfg, buka) {
+    var kotak = $('#tenggat');
+    if (!kotak) return;
+    var sisa = cfg && cfg.sisaHari;
+    // null = admin belum mengisi tanggal tutup. Jangan karang tenggat sendiri.
+    if (!buka || sisa === null || sisa === undefined) { kotak.hidden = true; return; }
+
+    kotak.hidden = false;
+    kotak.classList.toggle('is-mendesak', sisa <= 7);
+    setText('#tenggatAngka', String(sisa));
+    setText('#tenggatLabel', sisa === 0 ? 'Hari terakhir' : (sisa === 1 ? 'hari lagi' : 'hari lagi'));
+    setText('#tenggatTanggal', cfg.tanggalTutup
+      ? 'Ditutup ' + tanggalPanjang(cfg.tanggalTutup)
+      : 'Pendaftaran akan ditutup');
+    if (sisa === 0) setText('#tenggatAngka', '!');
+  }
+
+  var BULAN_ID = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+    'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+
+  function tanggalPanjang(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || '').trim());
+    if (!m) return String(iso || '');
+    return Number(m[3]) + ' ' + BULAN_ID[Number(m[2]) - 1] + ' ' + m[1];
+  }
+
   function renderPublicShell(cfg) {
     S.cfg = cfg;
     var buka = !!cfg.pendaftaranBuka;
@@ -792,6 +825,7 @@
     $('#footerJadwal').innerHTML = (cfg.jadwalValidasi || []).map(function (j) {
       return '<div class="jadwal-row"><span>' + esc(j.hari) + '</span><span class="mono">' + esc(j.jam) + '</span></div>';
     }).join('');
+    renderTenggat(cfg, buka);
     setText('#annTelp', cfg.telp);
     setText('#annText', buka
       ? 'Penerimaan Santri & Siswa Baru T.A. ' + cfg.tahunAjaran + ' Telah Dibuka'
@@ -1111,7 +1145,13 @@
     if (info) {
       chip.className = 'chip ok';
       chip.textContent = 'TERSIMPAN';
-      st.textContent = info.nama + ' · ' + fmtKB(info.size) + (info.compressed ? ' · dikompres otomatis' : '');
+      // "Dikompres otomatis" saja tidak menenangkan siapa pun. Angkanya yang
+      // membuktikan bahwa fotonya memang masuk, bukan ditolak diam-diam.
+      st.innerHTML = esc(info.nama) + ' · ' + esc(fmtKB(info.size)) +
+        (info.compressed
+          ? '<br><span class="u-kecil"><i class="bi bi-arrow-down-circle" aria-hidden="true"></i>' +
+            esc(fmtKB(info.asli)) + ' diperkecil jadi ' + esc(fmtKB(info.size)) + '</span>'
+          : '');
     } else if (meta.wajib) {
       chip.className = 'chip miss';
       chip.textContent = 'BELUM ADA';
@@ -1122,6 +1162,25 @@
       st.textContent = 'JPG atau PNG · latar biru disarankan';
     }
   }
+  /**
+   * Menampilkan tombol "Ambil foto" hanya di perangkat yang memang berkamera
+   * dalam genggaman. Di laptop, atribut capture diabaikan peramban dan
+   * tombolnya hanya membuka pemilih berkas yang sama — dua tombol yang
+   * melakukan hal persis sama lebih membingungkan daripada satu.
+   */
+  function aturKameraBerkas() {
+    var sentuh = false;
+    try {
+      sentuh = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    } catch (e) { sentuh = false; }
+    if (!sentuh) return;
+    $$('#formDaftar [data-kamera]').forEach(function (b) { b.hidden = false; });
+    $$('#formDaftar [data-pilih]').forEach(function (b) {
+      var t = b.querySelector('i');
+      b.innerHTML = (t ? t.outerHTML + ' ' : '') + 'Dari galeri';
+    });
+  }
+
   function handleFile(kode, file, inp) {
     var meta = BERKAS_META[kode];
     if (!file) { delete S.berkas[kode]; renderUpload(kode); return; }
@@ -1140,7 +1199,10 @@
     var prep = (isImg && file.size > MAX_FILE) ? kompresGambar(file) : Promise.resolve(file);
     prep.then(function (blob) {
       return bacaBase64(blob).then(function (b64) {
-        return { base64: b64, mime: blob.type || file.type, nama: file.name, size: blob.size, compressed: blob !== file };
+        return {
+          base64: b64, mime: blob.type || file.type, nama: file.name,
+          size: blob.size, asli: file.size, compressed: blob !== file
+        };
       });
     }).then(function (info) {
       if (info.size > MAX_FILE) throw new Error('Ukuran setelah kompres masih di atas 2 MB. Gunakan gambar yang lebih kecil.');
@@ -1346,6 +1408,13 @@
         handleFile(box.getAttribute('data-berkas'), inp.files && inp.files[0], inp);
       });
     });
+    $$('#formDaftar [data-kamera]').forEach(function (b) {
+      b.addEventListener('click', function () { var i = $('#cam' + b.getAttribute('data-kamera')); if (i) i.click(); });
+    });
+    $$('#formDaftar [data-pilih]').forEach(function (b) {
+      b.addEventListener('click', function () { var i = $('#file' + b.getAttribute('data-pilih')); if (i) i.click(); });
+    });
+    aturKameraBerkas();
     $('#formCek').addEventListener('submit', cekSubmit);
     $('#btnCekReset').addEventListener('click', function () {
       $('#formCek').reset();
@@ -1579,6 +1648,14 @@
       '<option value="">Semua kategori</option>' +
       '<option value="MUKIM"' + (f.kategori === 'MUKIM' ? ' selected' : '') + '>MUKIM (asrama)</option>' +
       '<option value="NONMUKIM"' + (f.kategori === 'NONMUKIM' ? ' selected' : '') + '>NONMUKIM (pulang-pergi)</option></select>' +
+      // Di layar HP baris header tabel disembunyikan, sehingga tidak ada lagi
+      // kolom yang bisa diklik untuk mengurutkan. Pengurutan perlu tempatnya
+      // sendiri — kalau tidak, fiturnya hilang begitu saja di ponsel.
+      '<select class="select" data-role="f-urut" aria-label="Urutkan daftar">' +
+      URUTAN.map(function (u) {
+        return '<option value="' + u.kode + '"' + (f.urut === u.kode ? ' selected' : '') + '>' + esc(u.label) + '</option>';
+      }).join('') +
+      '</select>' +
       '</div>' +
       '<div class="batch-bar" id="batchBar" hidden>' +
       '<span id="batchCount" class="mono small">0 dipilih</span>' +
@@ -1597,6 +1674,32 @@
       '<div class="pager" id="dataPager"></div>';
   }
 
+  /** Pilihan urutan. "lama" lebih dulu karena itu pertanyaan panitia tiap pagi:
+   *  siapa yang paling lama menunggu diperiksa. */
+  var URUTAN = [
+    { kode: 'lama', label: 'Paling lama menunggu' },
+    { kode: 'baru', label: 'Terbaru mendaftar' },
+    { kode: 'nama', label: 'Nama A–Z' },
+    { kode: 'jenjang', label: 'Jenjang' }
+  ];
+
+  function bandingUrut(kode) {
+    if (kode === 'baru') {
+      return function (a, b) { return String(a.tanggalDaftar) < String(b.tanggalDaftar) ? 1 : -1; };
+    }
+    if (kode === 'nama') {
+      return function (a, b) { return String(a.nama).localeCompare(String(b.nama), 'id'); };
+    }
+    if (kode === 'jenjang') {
+      return function (a, b) {
+        var j = String(a.jenjang).localeCompare(String(b.jenjang), 'id');
+        return j !== 0 ? j : String(a.nama).localeCompare(String(b.nama), 'id');
+      };
+    }
+    // 'lama': yang paling awal mendaftar ada di atas
+    return function (a, b) { return String(a.tanggalDaftar) > String(b.tanggalDaftar) ? 1 : -1; };
+  }
+
   function dataRowsFiltered() {
     var rows = (S.cache.data && S.cache.data.rows) || [];
     var f = S.filter;
@@ -1609,7 +1712,7 @@
         if (hay.indexOf(f.q) === -1) return false;
       }
       return true;
-    }).sort(function (a, b) { return String(a.tanggalDaftar) < String(b.tanggalDaftar) ? 1 : -1; });
+    }).sort(bandingUrut(S.filter.urut));
   }
 
   function renderDataTable() {
@@ -2040,6 +2143,8 @@
       '<div class="grid-2" style="margin-top:12px">' +
       fieldIn('Tahun ajaran (format 2026/2027)', 'tahunAjaran', c.tahunAjaran, 'text', 'pattern="\\d{4}/\\d{4}" maxlength="9"') +
       fieldIn('Gelombang', 'gelombang', c.gelombang, 'text', 'maxlength="120"') +
+      // Mengisi ini memunculkan hitung mundur di halaman depan. Dikosongkan = tidak tampil.
+      fieldIn('Tanggal pendaftaran ditutup (opsional)', 'tanggalTutup', c.tanggalTutup || '', 'date', '') +
       fieldIn('Format nomor registrasi (wajib memuat {NNNN})', 'formatNoReg', c.formatNoReg, 'text', 'maxlength="60"') +
       fieldIn('Lokasi validasi fisik', 'lokasiValidasi', c.lokasiValidasi, 'text', 'maxlength="120"') +
       '</div>' +
@@ -2073,6 +2178,7 @@
     var patch = {
       namaInstansi: g('namaInstansi'), alamatInstansi: g('alamatInstansi'), telpInstansi: g('telpInstansi'),
       emailInstansi: g('emailInstansi'), tahunAjaran: g('tahunAjaran'), gelombang: g('gelombang'),
+      tanggalTutup: g('tanggalTutup'),
       pendaftaranBuka: !!f.elements.pendaftaranBuka.checked, pesanTutup: g('pesanTutup'),
       formatNoReg: g('formatNoReg'), lokasiValidasi: g('lokasiValidasi'), waHotline: g('waHotline'),
       jenjang: jenjang, waGrup: waGrup, jadwalValidasi: jadwal.length ? jadwal : cfg.jadwalValidasi
@@ -2391,6 +2497,7 @@
     if (role === 'f-status') { S.filter.status = t.value; S.page = 1; renderDataTable(); }
     else if (role === 'f-jenjang') { S.filter.jenjang = t.value; S.page = 1; renderDataTable(); }
     else if (role === 'f-kategori') { S.filter.kategori = t.value; S.page = 1; renderDataTable(); }
+    else if (role === 'f-urut') { S.filter.urut = t.value; S.page = 1; renderDataTable(); }
     else if (role === 'sel-row') {
       if (t.checked) S.sel[t.value] = true; else delete S.sel[t.value];
       updateBatchBar();
