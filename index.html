@@ -414,10 +414,19 @@
             </div>
 
             <div class="field" data-field>
-              <label class="field-label" for="desa">Desa / Kelurahan <span class="req">*</span>
-                <span class="field-hint">Ketik sendiri bila tidak muncul di saran</span></label>
-              <input class="input" id="desa" name="desa" type="text" required minlength="2" maxlength="60" list="desaSaran" autocomplete="off" placeholder="Nama desa atau kelurahan">
-              <datalist id="desaSaran"></datalist>
+              <label class="field-label" for="desa">Desa / Kelurahan <span class="req">*</span></label>
+              <select class="select" id="desa" name="desa" required disabled data-wilayah="desa">
+                <option value="">Pilih kecamatan dulu</option>
+              </select>
+              <span class="field-error">Pilih desa atau kelurahan.</span>
+            </div>
+
+            <!-- Jalan keluar untuk desa pemekaran yang belum masuk daftar.
+                 Muncul hanya bila pendaftar memilih "Tidak ada di daftar". -->
+            <div class="field" data-field id="desaManualWrap" hidden>
+              <label class="field-label" for="desaManual">Tulis nama desa / kelurahan <span class="req">*</span>
+                <span class="field-hint">Sesuai Kartu Keluarga</span></label>
+              <input class="input" id="desaManual" name="desaManual" type="text" minlength="2" maxlength="60" autocomplete="off" placeholder="Nama desa atau kelurahan">
               <span class="field-error">Isi nama desa atau kelurahan.</span>
             </div>
 

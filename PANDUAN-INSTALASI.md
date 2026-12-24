@@ -14,8 +14,13 @@ Urutannya **wajib backend dulu**, karena frontend memerlukan URL `/exec` yang ba
 ## Yang baru di versi 2.3 — alamat berjenjang
 
 Isian alamat tidak lagi satu kotak teks. Sekarang: jalan/dusun, RT, RW,
-lalu **provinsi → kabupaten/kota → kecamatan** dipilih dari daftar, dan nama
-desa diketik dengan saran yang muncul sesuai kecamatan.
+lalu **provinsi → kabupaten/kota → kecamatan → desa/kelurahan**, semuanya
+dipilih dari daftar resmi secara berjenjang.
+
+Dropdown desa punya pilihan terakhir **"Tidak ada di daftar — tulis sendiri"**
+yang membuka isian teks. Daftar desa resmi sering tertinggal dari pemekaran di
+lapangan, jadi pendaftaran tidak pernah buntu. Untuk desa yang ditulis sendiri,
+kolom `kode_desa` di Buku Induk dibiarkan kosong — tidak diisi tebakan.
 
 Akibatnya kolom `kode_prov` sampai `nama_desa` di Buku Induk — yang selama ini
 sengaja dikosongkan — kini terisi untuk setiap santri baru.
@@ -40,6 +45,20 @@ di folder aplikasi Buku Induk, bukan tab di dalam spreadsheet databasenya.
    yang **ditambahkan di ujung kanan** — tidak ada kolom lama yang bergeser.
 6. **Deploy ulang** web app PPDB (Deploy → Kelola deployment → Versi baru).
 7. Kirim ulang frontend seperti biasa (`git add .` → `git commit` → `git push`).
+
+Modul mengenali tiga susunan `REF_Wilayah`:
+
+- **Satu tab per tingkat** (`Provinsi`, `Kabupaten`, `Kecamatan`, `Desa`),
+  masing-masing berkolom `kode` dan `nama` — susunan yang dipakai An-Nur.
+  Induknya ditentukan dari awalan kode, jadi `16.08` otomatis berada di bawah
+  `16`. Titik pada kode boleh ada maupun tidak.
+- Satu tab berisi semua tingkat dengan kolom `kode | nama | tingkat | induk`.
+- Satu tab dengan satu baris per desa (`kode_prov` … `nama_desa`).
+
+Pada susunan tab per tingkat, hanya tab yang diperlukan yang dibaca: memilih
+kabupaten tidak menyentuh tab Desa sama sekali. Tab Desa memang besar, jadi
+permintaan saran desa yang pertama setelah cache kedaluwarsa (6 jam) akan
+terasa lebih lambat; sesudah itu dilayani dari cache.
 
 Bila `ujiWilayah()` mengeluh susunan kolomnya tidak dikenali, tempel
 `CekWilayahBukuInduk.gs` di Apps Script **Buku Induk**, jalankan `cekWilayah()`,

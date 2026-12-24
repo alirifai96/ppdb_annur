@@ -651,7 +651,7 @@
     MUKIM: 'MUKIM — Asrama (tinggal di pesantren)',
     NONMUKIM: 'NONMUKIM — Rumah sendiri (pulang-pergi)'
   };
-  var STEP_FIELDS = { 2: ['namaSantri', 'nik', 'nisn', 'tempatLahir', 'tanggalLahir', 'alamatJalan', 'rt', 'rw', 'provinsi', 'kabupaten', 'kecamatan', 'desa', 'noWa'], 3: ['namaAyah', 'namaIbu'], 4: ['asalSekolah', 'email'] };
+  var STEP_FIELDS = { 2: ['namaSantri', 'nik', 'nisn', 'tempatLahir', 'tanggalLahir', 'alamatJalan', 'rt', 'rw', 'provinsi', 'kabupaten', 'kecamatan', 'desa', 'desaManual', 'noWa'], 3: ['namaAyah', 'namaIbu'], 4: ['asalSekolah', 'email'] };
 
   function normWa(v) {
     var d = digits(v);
@@ -728,7 +728,23 @@
     provinsi: { test: function (v) { return v.trim() !== ''; }, msg: 'Pilih provinsi.' },
     kabupaten: { test: function (v) { return v.trim() !== ''; }, msg: 'Pilih kabupaten atau kota.' },
     kecamatan: { test: function (v) { return v.trim() !== ''; }, msg: 'Pilih kecamatan.' },
-    desa: { test: function (v) { return v.trim().length >= 2; }, msg: 'Isi nama desa atau kelurahan.' },
+    desa: {
+      test: function (v) {
+        // Memilih "tidak ada di daftar" belum cukup: nama desanya tetap
+        // harus ditulis pada isian yang muncul.
+        if (v === '__lain__') {
+          var m = $('#desaManual');
+          return !!(m && m.value.trim().length >= 2);
+        }
+        return v.trim() !== '';
+      },
+      msg: 'Pilih desa atau kelurahan.'
+    },
+    desaManual: { test: function (v) {
+      var sel = $('#desa');
+      if (!sel || sel.value !== '__lain__') return true;
+      return v.trim().length >= 2;
+    }, msg: 'Isi nama desa atau kelurahan.' },
     noWa: { test: function (v) { return /^8\d{7,11}$/.test(normWa(v)); }, msg: 'Nomor WhatsApp tidak valid (contoh: 812xxxxxxx).' },
     namaAyah: { test: function (v) { return v.trim().length >= 3; }, msg: 'Nama ayah wajib diisi.' },
     namaIbu: { test: function (v) { return v.trim().length >= 3; }, msg: 'Nama ibu wajib diisi.' },
@@ -1101,8 +1117,11 @@
   var WIL_URUT = ['provinsi', 'kabupaten', 'kecamatan', 'desa'];
   var WIL_KOSONG = {
     provinsi: 'Pilih provinsi', kabupaten: 'Pilih provinsi dulu',
-    kecamatan: 'Pilih kabupaten dulu'
+    kecamatan: 'Pilih kabupaten dulu', desa: 'Pilih kecamatan dulu'
   };
+  /* Pilihan terakhir pada dropdown desa. Daftar desa resmi sering tertinggal
+     dari pemekaran di lapangan, jadi harus selalu ada jalan keluar. */
+  var DESA_LAIN = '__lain__';
 
   /**
    * Mengisi satu tingkat dropdown wilayah.
@@ -1121,12 +1140,18 @@
         // Data.ambil mengembalikan seluruh balasan; isinya ada di .data.
         // Penyegaran latar yang gagal mengembalikan null, jadi ikut dijaga.
         var daftar = (res && res.data && res.data.daftar) || [];
-        sel.innerHTML = '<option value="">' + (daftar.length ? WIL_KOSONG[tingkat] || 'Pilih' : 'Tidak ada pilihan') + '</option>' +
+        sel.innerHTML = '<option value="">' + (daftar.length ? 'Pilih' : 'Tidak ada pilihan') + '</option>' +
           daftar.map(function (x) {
             return '<option value="' + esc(x.kode) + '">' + esc(x.nama) + '</option>';
-          }).join('');
-        sel.disabled = daftar.length === 0;
-        if (pilih) sel.value = pilih;
+          }).join('') +
+          (tingkat === 'desa' ? '<option value="' + DESA_LAIN + '">Tidak ada di daftar &mdash; tulis sendiri</option>' : '');
+        // Dropdown desa tetap bisa dibuka walau daftarnya kosong, karena
+        // pilihan "tulis sendiri" selalu ada di sana.
+        sel.disabled = daftar.length === 0 && tingkat !== 'desa';
+        if (pilih) {
+          sel.value = pilih;
+          if (tingkat === 'desa') aturDesaManual(sel.value === DESA_LAIN);
+        }
         return daftar;
       })
       .catch(function (er) {
@@ -1135,19 +1160,19 @@
       });
   }
 
-  /** Saran desa; tetap boleh diketik bebas bila daftarnya tidak ada. */
-  function muatSaranDesa(kodeKec) {
-    var list = $('#desaSaran');
-    if (!list) return;
-    list.innerHTML = '';
-    if (!kodeKec) return;
-    Data.ambil('getWilayah', ['desa', kodeKec], { silent: true })
-      .then(function (res) {
-        list.innerHTML = (((res && res.data && res.data.daftar) || [])).map(function (x) {
-          return '<option value="' + esc(x.nama) + '" data-kode="' + esc(x.kode) + '"></option>';
-        }).join('');
-      })
-      .catch(function () { /* saran bersifat tambahan; diam saja bila gagal */ });
+  /**
+   * Menampilkan atau menyembunyikan isian desa manual.
+   * Wajib-tidaknya ikut berpindah, supaya validasi selalu menunjuk ke isian
+   * yang benar-benar terlihat.
+   */
+  function aturDesaManual(tampil) {
+    var bungkus = $('#desaManualWrap');
+    var isian = $('#desaManual');
+    if (!bungkus || !isian) return;
+    bungkus.hidden = !tampil;
+    isian.required = !!tampil;
+    if (!tampil) isian.value = '';
+    else isian.focus();
   }
 
   /**
@@ -1169,13 +1194,22 @@
       // santri terhenti di langkah 2 tanpa isian yang bisa diperbaiki.
       FIELD_RULES[t] = LULUS_SELALU;
     });
+    // Dropdown desa ikut disembunyikan; yang dipakai isian manualnya, yang
+    // memang sudah ada untuk desa pemekaran.
     var desa = $('#desa');
-    if (desa) {
-      desa.closest('[data-field]').querySelector('.field-label').innerHTML =
+    if (desa) { desa.required = false; desa.closest('[data-field]').hidden = true; }
+    FIELD_RULES.desa = LULUS_SELALU;
+
+    var manual = $('#desaManual');
+    if (manual) {
+      var bungkus = $('#desaManualWrap');
+      if (bungkus) bungkus.hidden = false;
+      bungkus.querySelector('.field-label').innerHTML =
         'Desa, kecamatan, kabupaten, provinsi <span class="req">*</span>';
-      desa.placeholder = 'Contoh: Tebing Suluh, Kec. Belitang, OKU Timur, Sumatera Selatan';
-      desa.setAttribute('minlength', '10');
-      FIELD_RULES.desa = { test: function (v) { return v.trim().length >= 10; },
+      manual.required = true;
+      manual.placeholder = 'Contoh: Tebing Suluh, Kec. Belitang, OKU Timur, Sumatera Selatan';
+      manual.setAttribute('minlength', '10');
+      FIELD_RULES.desaManual = { test: function (v) { return v.trim().length >= 10; },
         msg: 'Tulis desa, kecamatan, kabupaten, dan provinsi.' };
     }
     var kotak = $('#alamatGalat');
@@ -1198,35 +1232,30 @@
       if (i === -1) return;
       // Bersihkan seluruh tingkat di bawah yang baru diubah.
       WIL_URUT.slice(i + 1).forEach(function (bawah) {
-        if (bawah === 'desa') {
-          $('#desa').value = '';
-          $('#desaSaran').innerHTML = '';
-          S.wilayah.kodeDesa = '';
-          return;
-        }
         var sel = $('#' + bawah);
         if (!sel) return;
         sel.innerHTML = '<option value="">' + (WIL_KOSONG[bawah] || 'Pilih') + '</option>';
         sel.disabled = true;
+        if (bawah === 'desa') { S.wilayah.kodeDesa = ''; aturDesaManual(false); }
       });
       // Lalu muat tingkat tepat di bawahnya.
       var anak = WIL_URUT[i + 1];
-      if (e.target.value && anak) {
-        if (anak === 'desa') muatSaranDesa(e.target.value);
-        else muatWilayah(anak, e.target.value);
-      }
+      if (e.target.value && anak) muatWilayah(anak, e.target.value);
       saveDraftSoon();
     });
-    // Desa diketik: bila persis sama dengan salah satu saran, kodenya ikut disimpan
     var desa = $('#desa');
     if (desa) {
-      desa.addEventListener('input', function () {
-        var opt = $$('#desaSaran option').filter(function (o) {
-          return o.value.toLowerCase() === desa.value.trim().toLowerCase();
-        })[0];
-        S.wilayah.kodeDesa = opt ? opt.getAttribute('data-kode') : '';
+      desa.addEventListener('change', function () {
+        var lain = desa.value === DESA_LAIN;
+        aturDesaManual(lain);
+        // Desa yang ditulis sendiri tidak punya kode resmi; kolom kode di
+        // Buku Induk dibiarkan kosong daripada diisi tebakan.
+        S.wilayah.kodeDesa = lain ? '' : desa.value;
+        saveDraftSoon();
       });
     }
+    var manual = $('#desaManual');
+    if (manual) manual.addEventListener('input', saveDraftSoon);
     muatWilayah('provinsi', '');
   }
 
@@ -1238,7 +1267,7 @@
       return muatWilayah('kabupaten', v.provinsi, v.kabupaten).then(function () {
         if (!v.kecamatan) return;
         return muatWilayah('kecamatan', v.kabupaten, v.kecamatan).then(function () {
-          muatSaranDesa(v.kecamatan);
+          return muatWilayah('desa', v.kecamatan, v.desaKode || (v.desaManual ? DESA_LAIN : ''));
         });
       });
     });
@@ -1250,7 +1279,7 @@
   function collectForm() {
     var f = $('#formDaftar');
     var v = {};
-    ['namaSantri', 'nik', 'nisn', 'tempatLahir', 'tanggalLahir', 'alamatJalan', 'rt', 'rw', 'desa', 'noWa', 'namaAyah', 'namaIbu', 'pekerjaanOrtu', 'asalSekolah', 'email'].forEach(function (n) {
+    ['namaSantri', 'nik', 'nisn', 'tempatLahir', 'tanggalLahir', 'alamatJalan', 'rt', 'rw', 'noWa', 'namaAyah', 'namaIbu', 'pekerjaanOrtu', 'asalSekolah', 'email'].forEach(function (n) {
       var el = f.querySelector('[name="' + n + '"]');
       v[n] = el ? el.value : '';
     });
@@ -1264,7 +1293,16 @@
       v['nama' + t.charAt(0).toUpperCase() + t.slice(1)] =
         el && el.selectedIndex > 0 ? el.options[el.selectedIndex].textContent.trim() : '';
     });
-    v.kodeDesa = (S.wilayah && S.wilayah.kodeDesa) || '';
+    // Nama desa diambil dari pilihan dropdown; bila pendaftar memilih
+    // "tidak ada di daftar", dari isian manualnya.
+    var selDesa = f.querySelector('[name="desa"]');
+    var manualDesa = f.querySelector('[name="desaManual"]');
+    v.desaKode = selDesa && selDesa.value !== DESA_LAIN ? selDesa.value : '';
+    v.desaManual = manualDesa ? manualDesa.value : '';
+    v.desa = v.desaKode && selDesa.selectedIndex > 0
+      ? selDesa.options[selDesa.selectedIndex].textContent.trim()
+      : String(v.desaManual || '').trim();
+    v.kodeDesa = v.desaKode;
     v.alamat = susunAlamat(v);
     v.jenjang = getRadio('jenjang');
     v.jurusan = getRadio('jurusan');

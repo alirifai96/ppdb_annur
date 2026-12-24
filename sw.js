@@ -5,7 +5,7 @@
    Tanpa itu, pengunjung lama akan terus memakai berkas versi lama.
    ============================================================ */
 
-const VERSI = 'ppdb-an-nur-v2.3.0';   // alamat berjenjang: cache lama wajib diganti
+const VERSI = 'ppdb-an-nur-v2.3.1';   // desa jadi dropdown: cache lama wajib diganti
 const CACHE_STATIS = VERSI + '-statis';
 const CACHE_LUAR = VERSI + '-luar';
 
