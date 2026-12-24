@@ -241,7 +241,7 @@ a { color: var(--p700); }
 [data-theme="dark"] .btn { border-color: var(--line); }
 [data-theme="dark"] .btn:hover { background: var(--card-2); }
 .btn:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; }
-.btn .bi { font-size: 15px; }
+.btn .ic { width: 17px; height: 17px; }
 
 .btn-primary {
   background: var(--p700); color: #fff; border-color: var(--p700); box-shadow: none;
@@ -425,6 +425,9 @@ a { color: var(--p700); }
   font-size: 12px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap;
 }
 .badge::before { content: ''; width: 6px; height: 6px; border-radius: 999px; background: currentColor; flex-shrink: 0; }
+/* Lencana yang sudah membawa ikon tidak perlu titik di depannya. */
+.badge:has(.ic)::before { display: none; }
+.badge .ic { width: 14px; height: 14px; vertical-align: 0; }
 .badge.st-menunggu { background: var(--st-menunggu-bg); color: var(--st-menunggu-fg); border: 1px solid var(--st-menunggu-line); }
 .badge.st-diterima { background: var(--st-diterima-bg); color: var(--st-diterima-fg); border: 1px solid var(--st-diterima-line); }
 .badge.st-ditolak { background: var(--st-ditolak-bg); color: var(--st-ditolak-fg); border: 1px solid var(--st-ditolak-line); }
@@ -581,8 +584,8 @@ body[data-mode="panel"] .topbar-ann { display: none; }
   content: ''; position: absolute; left: -12px; top: 50%; transform: translateY(-50%);
   width: 3px; height: 20px; border-radius: 999px; background: var(--p500);
 }
-.panel-nav [aria-current="page"] .bi { color: var(--p300); }
-.panel-nav .bi { font-size: 16px; width: 18px; text-align: center; color: var(--sidebar-dim); flex-shrink: 0; }
+.panel-nav [aria-current="page"] .ic { color: var(--p300); }
+.panel-nav .ic { width: 19px; height: 19px; color: var(--sidebar-dim); flex-shrink: 0; }
 .panel-nav .nav-count {
   margin-left: auto; font-family: var(--f-angka); font-size: 11px; font-weight: 700;
   padding: 2px 9px; border-radius: 999px; background: var(--p600); color: #fff; flex-shrink: 0;
@@ -956,7 +959,7 @@ table.grid td.td-actions { text-align: right; white-space: nowrap; }
   padding: 48px 24px; text-align: center; color: var(--text-3);
   display: grid; gap: 10px; justify-items: center;
 }
-.empty .bi { font-size: 32px; color: var(--p600); }
+.empty .ic { width: 34px; height: 34px; color: var(--p600); }
 .empty p { margin: 0; font-size: 14px; }
 
 .skel {
@@ -1189,6 +1192,7 @@ table.grid td.td-actions { text-align: right; white-space: nowrap; }
   display: flex; flex-direction: column; gap: 10px; pointer-events: none;
 }
 .toast {
+  display: flex; align-items: flex-start; gap: 10px;
   padding: 14px 16px; border-radius: var(--r-xl);
   background: var(--p950); color: #fff; font-size: 13.5px; font-weight: 600;
   box-shadow: var(--shadow-xl); border: 1px solid rgba(255, 255, 255, .1);
@@ -1197,7 +1201,12 @@ table.grid td.td-actions { text-align: right; white-space: nowrap; }
 }
 @keyframes toast-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
+.toast .t-ikon { width: 18px; height: 18px; margin-top: 1px; vertical-align: 0; }
+.toast .t-isi { min-width: 0; }
 .toast.t-success { border-left-color: var(--p500); }
+.toast.t-success .t-ikon { color: var(--p300); }
+.toast.t-danger .t-ikon { color: #FB7185; }
+.toast.t-warn .t-ikon { color: #FBBF24; }
 .toast.t-danger { border-left-color: #FB7185; }
 .toast.t-warn { border-left-color: #FBBF24; }
 .toast .t-title {
@@ -1411,6 +1420,7 @@ table.grid td.td-actions { text-align: right; white-space: nowrap; }
     display: flex; gap: 8px;
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 90;
     padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+    /* Diganti di bagian 37 agar duduk di atas tab bar. */
     background: rgba(255, 255, 255, .96);
     -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
     border-top: 1px solid var(--line);
@@ -1427,6 +1437,27 @@ table.grid td.td-actions { text-align: right; white-space: nowrap; }
 @media (min-width: 768px) {
   .stepper .s { padding: 11px 8px; }
 }
+
+/* ============================================================
+   IKON — sprite SVG inline (lihat <svg class="ikon-sprite"> di index.html)
+   Ikon mewarisi warna teks dan ikut ukuran font di sekitarnya, jadi satu
+   kelas .ic cukup untuk hampir semua tempat.
+   ============================================================ */
+.ikon-sprite { display: none; }
+
+/* Atribut hidden harus menang atas display apa pun. Tanpa baris ini, setiap
+   aturan display:flex/grid pada elemen ber-atribut hidden membuatnya tetap
+   tampil — itulah sebabnya bar "Tidak ada koneksi" dan "Versi baru tersedia"
+   muncul terus padahal keduanya diatur lewat .hidden dari JavaScript. */
+[hidden] { display: none !important; }
+.ic {
+  width: 1.15em; height: 1.15em;
+  flex-shrink: 0;
+  vertical-align: -0.22em;
+  color: inherit;
+  pointer-events: none;
+}
+
 
 /* ============================================================
    PWA — bilah sistem & tombol pasang
@@ -1547,7 +1578,7 @@ table.grid td.td-actions { text-align: right; white-space: nowrap; }
   flex: 1; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
   text-decoration: none; color: var(--text-3); font-size: 11px; font-weight: 600; position: relative;
 }
-.nav-bawah a .bi { font-size: 19px; }
+.nav-bawah a .ic { width: 22px; height: 22px; }
 .nav-bawah a[aria-current="page"] { color: var(--p700); }
 [data-theme="dark"] .nav-bawah a[aria-current="page"] { color: var(--p500); }
 .nav-bawah .nb-lencana {
@@ -1654,7 +1685,7 @@ table.grid td.td-actions { text-align: right; white-space: nowrap; }
 }
 .alur-ringkas .ar-no { font-size: 10px; font-weight: 700; color: var(--p700); }
 .alur-ringkas .ar-teks { font-size: 11.5px; font-weight: 600; color: var(--text); }
-.alur-ringkas .bi { font-size: 11px; color: var(--text-lemah); }
+.alur-ringkas .ic { width: 13px; height: 13px; color: var(--text-lemah); }
 [data-theme="dark"] .alur-ringkas .ar-no { color: var(--p500); }
 
 /* Beranda sebagai satu layar penuh: isi memanjang, tombol menempel di bawah */
@@ -1760,7 +1791,7 @@ table.grid td.td-actions { text-align: right; white-space: nowrap; }
 .kartu-antrean .ka-angka { display: flex; align-items: baseline; gap: 7px; margin-top: 4px; font-size: 14px; font-weight: 600; }
 .kartu-antrean .ka-angka .mono { font-size: 30px; font-weight: 700; line-height: 1; }
 .kartu-antrean .ka-sub { font-size: 12.5px; margin-top: 5px; opacity: .92; }
-.kartu-antrean .bi { font-size: 18px; flex-shrink: 0; }
+.kartu-antrean .ic { width: 20px; height: 20px; flex-shrink: 0; }
 .kartu-antrean.is-kosong { background: var(--p50); color: var(--p800); border: 1px solid var(--p200); }
 .kartu-antrean.is-kosong .ka-sub { opacity: 1; color: var(--p800); }
 [data-theme="dark"] .kartu-antrean.is-kosong { background: var(--mint); border-color: var(--p800); color: var(--p300); }
@@ -1936,4 +1967,177 @@ table.grid td.td-actions { text-align: right; white-space: nowrap; }
 [data-theme="dark"] .alamat-galat { background: var(--peach); color: var(--t200); }
 @media (min-width: 768px) {
   .alamat-rtrw { grid-template-columns: 120px 120px; }
+}
+
+/* ============================================================
+   37. KERANGKA MOBILE APP
+   Aplikasi dibingkai selebar ponsel dan dipusatkan, dengan app bar
+   lengket di atas dan tab bar berikon di bawah. Di layar lebar
+   bingkainya tetap selebar ponsel: ini aplikasi yang sama, bukan
+   versi desktop yang berbeda, sehingga panduan dan tangkapan layar
+   untuk wali santri cocok di mana pun dibuka.
+   ============================================================ */
+:root {
+  --app-lebar: 460px;
+  --tabbar-tinggi: 62px;
+  --appbar-tinggi: 56px;
+  /* Jarak dari tepi layar ke tepi bingkai; 0 di ponsel. */
+  --app-tepi: max(0px, calc(50% - var(--app-lebar) / 2));
+}
+
+html { background: var(--s100); }
+[data-theme="dark"] html { background: #05090d; }
+
+body {
+  max-width: var(--app-lebar);
+  margin: 0 auto;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg);
+  position: relative;
+}
+@media (min-width: 520px) {
+  body { border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
+}
+
+/* Elemen position:fixed diukur dari layar, bukan dari bingkai, jadi tepinya
+   dihitung ulang. Hanya elemen fixed yang disebut di sini: elemen sticky
+   (.bar-sistem, .panel-topbar, .aksi-lengket) sudah ikut lebar bingkai
+   karena berada di dalam aliran body. */
+.busy-bar, .toast-stack, .nav-bawah, .main-nav,
+.cta-sticky.is-open, .batch-bar, .boot, .panel-overlay, .modal-ui {
+  left: var(--app-tepi); right: var(--app-tepi);
+}
+.panel-sidebar { left: var(--app-tepi); }
+
+/* ---- App bar ---- */
+.topbar-ann { padding: 7px 14px; font-size: 11px; }
+.topbar-ann .twrap { flex-wrap: nowrap; gap: 10px; }
+.topbar-ann .meta { display: none; }
+
+.site-header .hwrap {
+  display: flex; align-items: center; gap: 10px;
+  min-height: var(--appbar-tinggi); padding: 0 12px;
+  max-width: none;
+}
+.brand { gap: 10px; flex-grow: 1; min-width: 0; }
+.brand-mark { width: 34px; height: 34px; font-size: 12px; border-radius: 10px; }
+.brand-teks { min-width: 0; display: block; }
+.brand-name { display: block; font-size: 14px; font-weight: 700; line-height: 1.2; }
+.brand-sub {
+  display: block; font-size: 10.5px; line-height: 1.3; color: var(--text-3);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+.ab-judul {
+  display: none; flex-grow: 1; min-width: 0;
+  font-size: 16px; font-weight: 700; letter-spacing: -0.01em; color: var(--text);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+/* Di luar beranda, app bar memakai judul layar — merek lengkap tidak muat
+   dan tidak membantu orang yang sudah tahu sedang ada di aplikasi mana. */
+body.pakai-judul .brand-teks { display: none; }
+body.pakai-judul .ab-judul { display: block; }
+
+.header-right { gap: 4px; flex-shrink: 0; }
+.header-status { display: none; }
+.btn-pasang span { display: none; }
+.btn-pasang { min-width: 40px; padding-inline: 10px; }
+
+/* ---- Tab bar bawah ---- */
+.main-nav, .main-nav.is-open {
+  position: fixed; top: auto; bottom: 0; z-index: 90;
+  display: flex; flex-direction: row; gap: 0; padding: 0;
+  background: var(--card);
+  border-top: 1px solid var(--line); border-bottom: 0;
+  box-shadow: none;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+body.is-petugas .main-nav { display: none; }
+
+.main-nav .nav-tab {
+  flex: 1; width: auto; min-width: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  min-height: var(--tabbar-tinggi); padding: 8px 2px;
+  border-radius: 0; text-align: center;
+  font-size: 10.5px; font-weight: 600; color: var(--text-3);
+  position: relative;
+}
+.main-nav .nav-tab span {
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.main-nav .nav-tab .ic { width: 23px; height: 23px; vertical-align: 0; }
+.main-nav .nav-tab:hover { background: transparent; color: var(--p800); }
+[data-theme="dark"] .main-nav .nav-tab:hover { background: transparent; color: var(--p300); }
+/* Tab bar tidak memakai latar atau bingkai: aturan menu tarik-turun lama
+   dinetralkan agar kelimanya rata sebagai tab. */
+.main-nav .nav-tab,
+.main-nav .nav-tab[aria-current="page"],
+.main-nav .nav-tab.nav-login,
+.main-nav .nav-tab.nav-login:hover,
+.main-nav .nav-tab.nav-login[aria-current="page"] {
+  background: transparent; border: 0; margin: 0; font-weight: 600;
+}
+.main-nav .nav-tab[aria-current="page"] { color: var(--p700); font-weight: 700; }
+[data-theme="dark"] .main-nav .nav-tab[aria-current="page"] { color: var(--p300); }
+/* Penanda tab aktif: garis pendek di atas ikon, bukan hanya warna, agar
+   tetap terbaca oleh orang yang sulit membedakan warna. */
+.main-nav .nav-tab[aria-current="page"]::before {
+  content: ""; position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+  width: 26px; height: 3px; border-radius: 0 0 3px 3px; background: currentColor;
+  margin-top: -1px;
+}
+.nav-login { border-top: 0; margin-top: 0; }
+
+/* Ruang untuk tab bar agar isi terakhir tidak tertutup. */
+.main { padding: 0 16px calc(var(--tabbar-tinggi) + 24px + env(safe-area-inset-bottom, 0px)); max-width: none; }
+.main.panel-main { max-width: none; }
+body.is-petugas .main { padding-bottom: calc(var(--tabbar-tinggi) + 24px + env(safe-area-inset-bottom, 0px)); }
+
+/* Aksi lengket formulir duduk tepat di atas tab bar. */
+.aksi-lengket { bottom: calc(var(--tabbar-tinggi) + env(safe-area-inset-bottom, 0px)); }
+.bar-massal { bottom: calc(var(--tabbar-tinggi) + env(safe-area-inset-bottom, 0px)); }
+
+/* ---- Panel petugas di dalam bingkai ---- */
+.panel-sidebar { width: min(300px, 86%); }
+.panel-topbar { position: sticky; }
+
+/* Aksi tempel beranda duduk di atas tab bar, bukan tertutup olehnya. */
+body[data-view="beranda"] .cta-sticky.is-open {
+  bottom: calc(var(--tabbar-tinggi) + env(safe-area-inset-bottom, 0px));
+  padding-bottom: 10px;
+}
+
+/* Ikon pada judul bagian dan label: penanda cepat saat memindai layar,
+   ukurannya ikut teks agar tidak mendominasi. */
+.ic-judul { color: var(--p700); margin-right: 8px; vertical-align: -0.16em; }
+[data-theme="dark"] .ic-judul { color: var(--p300); }
+h2 .ic-judul { width: 1em; height: 1em; }
+.field-label .ic-judul { width: 15px; height: 15px; margin-right: 6px; }
+
+/* Layar formulir sudah punya app bar sendiri (.kepala-layar: tombol kembali,
+   judul, langkah ke-n, tombol simpan). Menumpuknya dengan app bar global
+   berarti dua baris judul yang sama — app bar global disembunyikan di sana,
+   persis seperti alur tugas layar penuh di aplikasi ponsel. */
+body[data-view="formulir"] .site-header,
+body[data-view="formulir"] .topbar-ann { display: none; }
+
+/* Toast muncul di atas tab bar, bukan di baliknya. */
+/* Toast pindah ke atas: sisi bawah layar sudah terpakai tab bar dan tombol
+   aksi lengket, dan toast di sana menutup tombol utama tepat saat dibutuhkan. */
+.toast-stack {
+  top: calc(env(safe-area-inset-top, 0px) + 12px);
+  bottom: auto;
+  /* Tepi bingkai sudah diatur di atas; 16px jarak ke sisi dikembalikan lewat padding. */
+  padding: 0 16px;
+}
+@keyframes toast-in-atas { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+.toast { animation: toast-in-atas .22s ease; }
+@media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
+
+/* Tab aktif di panel petugas memakai penanda yang sama dengan tab bar publik,
+   supaya kedua navigasi terbaca dengan cara yang sama. */
+.nav-bawah a[aria-current="page"]::after {
+  content: ""; position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+  width: 26px; height: 3px; border-radius: 0 0 3px 3px; background: currentColor;
 }

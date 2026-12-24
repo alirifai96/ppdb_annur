@@ -5,7 +5,7 @@
    Tanpa itu, pengunjung lama akan terus memakai berkas versi lama.
    ============================================================ */
 
-const VERSI = 'ppdb-an-nur-v2.3.1';   // desa jadi dropdown: cache lama wajib diganti
+const VERSI = 'ppdb-an-nur-v3.0.0';   // konsep mobile app + ikon SVG inline: seluruh CSS/JS berubah
 const CACHE_STATIS = VERSI + '-statis';
 const CACHE_LUAR = VERSI + '-luar';
 
@@ -108,9 +108,10 @@ self.addEventListener('fetch', function (e) {
     return;
   }
 
-  // Font dan ikon dari CDN: disimpan supaya saat offline aplikasi tetap
-  // tampil utuh, bukan sekadar teks polos tanpa ikon.
-  if (/fonts\.(googleapis|gstatic)\.com|cdn\.jsdelivr\.net/.test(url.hostname)) {
+  // Font dari CDN: disimpan supaya saat offline teks tetap memakai huruf yang
+  // sama. Ikon tidak lagi ada di sini — sejak v3.0.0 ikon berupa sprite SVG
+  // di dalam index.html, jadi selalu ikut tanpa permintaan ke server luar.
+  if (/fonts\.(googleapis|gstatic)\.com/.test(url.hostname)) {
     e.respondWith(
       caches.match(req).then(function (tersimpan) {
         if (tersimpan) return tersimpan;

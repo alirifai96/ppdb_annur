@@ -10,9 +10,6 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <!-- Ikon: Bootstrap Icons (CSS saja, tanpa framework layout) -->
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-
   <link rel="stylesheet" href="css/style.css">
 
   <!-- Progressive Web App: bisa dipasang ke layar utama dan dibuka tanpa sinyal -->
@@ -27,11 +24,69 @@
 </head>
 <body data-mode="public">
 
+  <!-- Set ikon garis buatan sendiri. Inline agar tetap tampil saat aplikasi
+       dibuka offline sebagai PWA; tidak ada permintaan ke server luar. -->
+  <svg xmlns="http://www.w3.org/2000/svg" class="ikon-sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-beranda" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 10.4 12 3.2l8.8 7.2"/><path d="M5.6 9.3V20.3h12.8V9.3"/><path d="M9.6 20.3v-5.4h4.8v5.4"/></symbol>
+    <symbol id="i-alur" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 6.2h10.8"/><path d="M9.5 12h10.8"/><path d="M9.5 17.8h10.8"/><path d="M3.7 6.1 4.9 7.3 7.2 5"/><path d="M3.7 11.9 4.9 13.1 7.2 10.8"/><path d="M3.7 17.7 4.9 18.9 7.2 16.6"/></symbol>
+    <symbol id="i-formulir" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17.4 11.6v9.6H6.6V2.8h6.8l4 4"/><path d="M13.4 2.8v4h4"/><path d="M9.6 11.4h3.2"/><path d="M9.6 15h2.4"/><path d="m20.4 7.2-5.8 5.8-2.4.6.6-2.4 5.8-5.8z"/></symbol>
+    <symbol id="i-status" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.8" cy="10.8" r="6.6"/><path d="M15.6 15.6 20.4 20.4"/></symbol>
+    <symbol id="i-panitia" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.9 19 5.5v5.9c0 4.3-2.9 7.9-7 9.7-4.1-1.8-7-5.4-7-9.7V5.5z"/><path d="m8.9 11.8 2.2 2.2 4.1-4.1"/></symbol>
+    <symbol id="i-kanan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4.2 12h14.6"/><path d="m12.8 6 6 6-6 6"/></symbol>
+    <symbol id="i-kiri" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M19.8 12H5.2"/><path d="m11.2 6-6 6 6 6"/></symbol>
+    <symbol id="i-maju" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9.4 5.4 16 12l-6.6 6.6"/></symbol>
+    <symbol id="i-unduh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.6v10"/><path d="m8 9.6 4 4 4-4"/><path d="M4.8 18.6h14.4"/></symbol>
+    <symbol id="i-unggah" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16.4v-10"/><path d="m8 10.4 4-4 4 4"/><path d="M4.8 18.6h14.4"/></symbol>
+    <symbol id="i-kirim" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3.4 11.6 20.6 3.8l-7.2 16.4-2.4-6.6z"/><path d="M11 13.6 20.6 3.8"/></symbol>
+    <symbol id="i-salin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 8.6h9.4a1.6 1.6 0 0 1 1.6 1.6v9.4a1.6 1.6 0 0 1-1.6 1.6H9a1.6 1.6 0 0 1-1.6-1.6v-9.4A1.6 1.6 0 0 1 9 8.6z"/><path d="M16.2 5.4V4A1.6 1.6 0 0 0 14.6 2.4H5.2A1.6 1.6 0 0 0 3.6 4v9.4A1.6 1.6 0 0 0 5.2 15h1.4"/></symbol>
+    <symbol id="i-simpan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4.6 4.6h11l4.2 4.2v10.6h-15.2z"/><path d="M8.2 4.6v5h7.2v-5"/><path d="M8.2 19.4v-6h7.6v6"/></symbol>
+    <symbol id="i-segarkan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M19.6 12a7.6 7.6 0 1 1-2.3-5.4"/><path d="M20.1 4.3v4.5h-4.5"/></symbol>
+    <symbol id="i-cari" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.8" cy="10.8" r="6.6"/><path d="M15.6 15.6 20.4 20.4"/></symbol>
+    <symbol id="i-tutup" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6.2 6.2 11.6 11.6"/><path d="m17.8 6.2-11.6 11.6"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></symbol>
+    <symbol id="i-kunci" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5.8 10.4h12.4a1.6 1.6 0 0 1 1.6 1.6v7.2a1.6 1.6 0 0 1-1.6 1.6H5.8a1.6 1.6 0 0 1-1.6-1.6V12a1.6 1.6 0 0 1 1.6-1.6z"/><path d="M7.8 10.4V7.6a4.2 4.2 0 0 1 8.4 0v2.8"/><path d="M12 14.6v2.4"/></symbol>
+    <symbol id="i-keluar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15 7.4V5.2H5.2v13.6H15v-2.2"/><path d="M10.6 12h9.6"/><path d="m17 8.4 3.6 3.6-3.6 3.6"/></symbol>
+    <symbol id="i-centang" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.4 4.6 4.6L19 7.6"/></symbol>
+    <symbol id="i-centang-bulat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.6"/><path d="m8 12.2 2.8 2.8 5.4-5.6"/></symbol>
+    <symbol id="i-peringatan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.6"/><path d="M12 7.4v5.4"/><path d="M12 16.3h.01"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.6"/><path d="M12 11.2v5.4"/><path d="M12 7.5h.01"/></symbol>
+    <symbol id="i-luring" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m2.8 3.4 18.4 18.4"/><path d="M5.2 10.4a13 13 0 0 1 3.4-2.2"/><path d="M12 5.2c2.9 0 5.7 1 7.9 2.9"/><path d="M8.4 14a7 7 0 0 1 1.9-1.3"/><path d="M15.8 14a7 7 0 0 0-1.5-1.1"/><path d="M12 18.1h.01"/></symbol>
+    <symbol id="i-orang" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.8"/><path d="M4.8 20.2c0-3.7 3.2-5.6 7.2-5.6s7.2 1.9 7.2 5.6"/></symbol>
+    <symbol id="i-orang-tambah" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="9.8" cy="8" r="3.8"/><path d="M3 20.2c0-3.7 3-5.6 6.8-5.6 1 0 1.9.1 2.8.4"/><path d="M17.4 13.6v6"/><path d="M14.4 16.6h6"/></symbol>
+    <symbol id="i-orang-centang" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="9.8" cy="8" r="3.8"/><path d="M3 20.2c0-3.7 3-5.6 6.8-5.6.7 0 1.4 0 2.1.2"/><path d="m14.4 17.6 2 2 4-4"/></symbol>
+    <symbol id="i-kotak-masuk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3.6 13.6h4.2l1.5 2.6h5.4l1.5-2.6h4.2"/><path d="M3.6 13.6 6.2 4.8h11.6l2.6 8.8v6H3.6z"/></symbol>
+    <symbol id="i-peta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21c4-5 7-8 7-11a7 7 0 1 0-14 0c0 3 3 6 7 11z"/><circle cx="12" cy="10" r="2.6"/></symbol>
+    <symbol id="i-sekolah" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4.2 20.4V8.8L12 3.6l7.8 5.2v11.6"/><path d="M9.6 20.4v-5.2h4.8v5.2"/><path d="M9.4 11.2h1.8"/><path d="M12.8 11.2h1.8"/></symbol>
+    <symbol id="i-dokumen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M13.4 2.8H6.6v18.4h10.8V6.8z"/><path d="M13.4 2.8v4h4"/><path d="M9.4 11.6h5.2"/><path d="M9.4 15.4h5.2"/><path d="M9.4 18h3"/></symbol>
+    <symbol id="i-arsip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14.2 2.8H6.6v18.4h10.8V6.8z"/><path d="M14.2 2.8v4h3.2"/><path d="M10.4 5.2v1.4"/><path d="M11.8 6.6V8"/><path d="M10.4 8v1.4"/><path d="M11.8 9.4v1.4"/><path d="M10.9 12.8h2.2v3.2h-2.2z"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3.6 19.4V6.6h5l2 2.5h8.8v2.4"/><path d="m3.6 19.4 3-8.3h16l-3 8.3z"/></symbol>
+    <symbol id="i-kamera" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3.6 8.6h3.2l1.5-2.2h7.4l1.5 2.2h3.2v10.8H3.6z"/><circle cx="12" cy="13.8" r="3.4"/></symbol>
+    <symbol id="i-telepon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8.2 3.6H5.8a2 2 0 0 0-2 2.2c.5 7.2 5.2 11.9 12.4 12.4a2 2 0 0 0 2.2-2v-2.3l-4-1.6-1.9 1.9a14.4 14.4 0 0 1-5-5l1.9-1.9z"/></symbol>
+    <symbol id="i-whatsapp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20.2 11.7c0 4.5-3.8 8.2-8.5 8.2-1.5 0-2.8-.4-4-1l-4.1 1.3 1.3-3.9a8 8 0 0 1-1.7-4.6c0-4.5 3.8-8.2 8.5-8.2s8.5 3.7 8.5 8.2z"/><path d="M9.3 8.5c.2-.4.4-.4.6-.4h.6c.2 0 .4.1.6.5l.8 1.9c.1.2 0 .4-.1.5l-.5.6c-.1.2-.2.3 0 .6a7.6 7.6 0 0 0 2.4 2.3c.3.2.4.1.6-.1l.6-.6c.1-.2.3-.2.5-.1l1.8.9c.3.2.3.4.3.5 0 .8-.6 1.5-1.4 1.6-.3 0-.7 0-1.2-.1a9.3 9.3 0 0 1-5.6-5.6c-.2-.6-.2-1.1-.2-1.5 0-.5.2-.8.2-1z"/></symbol>
+    <symbol id="i-bulan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20.2 14.6A8.6 8.6 0 0 1 9.4 3.8a8.6 8.6 0 1 0 10.8 10.8z"/></symbol>
+    <symbol id="i-matahari" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.6v2"/><path d="M12 19.4v2"/><path d="M2.6 12h2"/><path d="M19.4 12h2"/><path d="m5.4 5.4 1.4 1.4"/><path d="m17.2 17.2 1.4 1.4"/><path d="m18.6 5.4-1.4 1.4"/><path d="m6.8 17.2-1.4 1.4"/></symbol>
+    <symbol id="i-papan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4.4 4.4h5.8v5.8H4.4z"/><path d="M13.8 4.4h5.8v5.8h-5.8z"/><path d="M4.4 13.8h5.8v5.8H4.4z"/><path d="M13.8 13.8h5.8v5.8h-5.8z"/></symbol>
+    <symbol id="i-orang-grup" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.4" r="3.4"/><path d="M2.8 19.8c0-3.4 2.8-5.2 6.2-5.2s6.2 1.8 6.2 5.2"/><path d="M16.2 5.4a3.4 3.4 0 0 1 0 6.6"/><path d="M17.4 14.9c2.4.5 3.8 2.2 3.8 4.9"/></symbol>
+    <symbol id="i-segitiga" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.8 21 19.6H3z"/><path d="M12 10v4"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-diagram" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.6v8.4l7.4 4.2"/><circle cx="12" cy="12" r="8.6"/></symbol>
+    <symbol id="i-asrama" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3.4 10.6 12 3.6l8.6 7"/><path d="M5.6 9.4v10.8h12.8V9.4"/><path d="M12 17.6c-1.9-1.6-3-2.6-3-3.8a1.6 1.6 0 0 1 3-.8 1.6 1.6 0 0 1 3 .8c0 1.2-1.1 2.2-3 3.8z"/></symbol>
+    <symbol id="i-cabang" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.4V12"/><path d="M12 12 6.4 6.4"/><path d="M12 12l5.6-5.6"/><circle cx="5.2" cy="5.2" r="2"/><circle cx="18.8" cy="5.2" r="2"/><circle cx="12" cy="21" r="1.6"/></symbol>
+    <symbol id="i-awan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7.4 18.4a4.2 4.2 0 0 1-.4-8.4 5.4 5.4 0 0 1 10.3 1.2 3.6 3.6 0 0 1-.9 7.2z"/><path d="m9.8 14.2 1.8 1.8 3.2-3.4"/></symbol>
+    <symbol id="i-pasir" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6.6 3.4h10.8"/><path d="M6.6 20.6h10.8"/><path d="M8 3.4v3.2L12 11l4-4.4V3.4"/><path d="M8 20.6v-3.2L12 13l4 4.4v3.2"/></symbol>
+    <symbol id="i-mata" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2.6 12S6 5.8 12 5.8 21.4 12 21.4 12 18 18.2 12 18.2 2.6 12 2.6 12z"/><circle cx="12" cy="12" r="2.9"/></symbol>
+    <symbol id="i-ukur" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4.4 17.6a8.6 8.6 0 1 1 15.2 0"/><path d="m12 13.6 3.6-4"/><circle cx="12" cy="15" r="1.4"/></symbol>
+    <symbol id="i-tabel" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4.4 4.6h15.2a.8.8 0 0 1 .8.8v13.2a.8.8 0 0 1-.8.8H4.4a.8.8 0 0 1-.8-.8V5.4a.8.8 0 0 1 .8-.8z"/><path d="M3.6 9.4h16.8"/><path d="M3.6 14.6h16.8"/><path d="M9.6 9.4v10"/></symbol>
+    <symbol id="i-centang-kotak" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20.4 11.2v7.6a1.6 1.6 0 0 1-1.6 1.6H5.2a1.6 1.6 0 0 1-1.6-1.6V5.2a1.6 1.6 0 0 1 1.6-1.6h10"/><path d="m8.2 11.4 3.2 3.2 9-9"/></symbol>
+    <symbol id="i-lembar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M13.4 2.8H6.6v18.4h10.8V6.8z"/><path d="M13.4 2.8v4h4"/><path d="M8.8 11.4h6.4"/><path d="M8.8 15h6.4"/><path d="M12 11.4V18"/></symbol>
+    <symbol id="i-gigi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.1"/><path d="M19.2 14.6a1.4 1.4 0 0 0 .3 1.6l.1.1a1.8 1.8 0 1 1-2.5 2.5l-.1-.1a1.4 1.4 0 0 0-1.6-.3 1.4 1.4 0 0 0-.9 1.3v.2a1.8 1.8 0 1 1-3.6 0v-.1a1.4 1.4 0 0 0-.9-1.3 1.4 1.4 0 0 0-1.6.3l-.1.1a1.8 1.8 0 1 1-2.5-2.5l.1-.1a1.4 1.4 0 0 0 .3-1.6 1.4 1.4 0 0 0-1.3-.9h-.2a1.8 1.8 0 1 1 0-3.6h.1a1.4 1.4 0 0 0 1.3-.9 1.4 1.4 0 0 0-.3-1.6l-.1-.1a1.8 1.8 0 1 1 2.5-2.5l.1.1a1.4 1.4 0 0 0 1.6.3h.1a1.4 1.4 0 0 0 .9-1.3v-.2a1.8 1.8 0 1 1 3.6 0v.1a1.4 1.4 0 0 0 .9 1.3 1.4 1.4 0 0 0 1.6-.3l.1-.1a1.8 1.8 0 1 1 2.5 2.5l-.1.1a1.4 1.4 0 0 0-.3 1.6v.1a1.4 1.4 0 0 0 1.3.9h.2a1.8 1.8 0 1 1 0 3.6h-.1a1.4 1.4 0 0 0-1.3.9z"/></symbol>
+    <symbol id="i-sinkron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3.6 8.4h13.2"/><path d="m13.6 5.2 3.2 3.2-3.2 3.2"/><path d="M20.4 15.6H7.2"/><path d="m10.4 12.4-3.2 3.2 3.2 3.2"/></symbol>
+  </svg>
+
   <div id="busyBar" class="busy-bar" aria-hidden="true"></div>
 
   <!-- Pemberitahuan jaringan & pembaruan aplikasi -->
   <div id="barOffline" class="bar-sistem bar-offline" role="status" hidden>
-    <i class="bi bi-wifi-off" aria-hidden="true"></i>
+    <svg class="ic" aria-hidden="true"><use href="#i-luring"></use></svg>
     <span>Tidak ada koneksi. Isian formulir tetap tersimpan di perangkat ini.</span>
   </div>
   <div id="barPembaruan" class="bar-sistem bar-pembaruan" role="status" hidden>
@@ -64,28 +119,20 @@
     <div class="hwrap">
       <a class="brand" href="javascript:void(0)" onclick="navigateTo('beranda')" aria-label="Beranda PPDB An-Nur">
         <span class="brand-mark" aria-hidden="true">AN</span>
-        <span>
-          <span class="brand-name" style="display:block">PPDB Pondok Pesantren An-Nur</span>
-          <span class="brand-sub" style="display:block">Tebing Suluh · SMP / MA / SMK</span>
+        <span class="brand-teks">
+          <span class="brand-name">PPDB An-Nur</span>
+          <span class="brand-sub">Tebing Suluh · SMP / MA / SMK</span>
         </span>
       </a>
-      <button class="nav-toggle" id="navToggle" type="button" aria-expanded="false" aria-controls="mainNav" aria-label="Buka menu" onclick="toggleNav()">
-        <i class="bi bi-list" aria-hidden="true"></i>
-      </button>
-      <nav class="main-nav" id="mainNav" aria-label="Menu utama">
-        <button class="nav-tab" type="button" data-nav="beranda" onclick="navigateTo('beranda')">Beranda</button>
-        <button class="nav-tab" type="button" data-nav="alur" onclick="navigateTo('alur')">Alur Pendaftaran</button>
-        <button class="nav-tab" type="button" data-nav="formulir" onclick="navigateTo('formulir')">Formulir</button>
-        <button class="nav-tab" type="button" data-nav="cek" onclick="navigateTo('cek')">Cek Status</button>
-        <button class="nav-tab nav-login" type="button" data-nav="login" onclick="navigateTo('login')">Login Panitia / Admin</button>
-      </nav>
+      <!-- Judul layar: menggantikan merek pada layar selain beranda, seperti app bar aplikasi ponsel. -->
+      <span class="ab-judul" id="abJudul" aria-hidden="true"></span>
       <div class="header-right">
         <span class="header-status" id="headerStatus">STATUS: ONLINE</span>
         <button class="btn btn-sm btn-pasang" type="button" id="btnPasang" hidden>
-          <i class="bi bi-download" aria-hidden="true"></i> <span>Pasang aplikasi</span>
+          <svg class="ic" aria-hidden="true"><use href="#i-unduh"></use></svg> <span>Pasang aplikasi</span>
         </button>
         <button class="icon-btn" type="button" id="themeToggleTop" aria-label="Ganti mode gelap / terang" onclick="toggleTheme()">
-          <i class="bi bi-moon-stars" aria-hidden="true"></i>
+          <svg class="ic" aria-hidden="true" data-ikon-tema><use href="#i-bulan"></use></svg>
         </button>
       </div>
     </div>
@@ -108,24 +155,24 @@
       <div class="who" id="panelWho">—</div>
       <div class="role" id="panelRole">—</div>
       <button class="btn btn-sm" type="button" id="btnGantiSandi" onclick="openModal('modalSandi')">
-        <i class="bi bi-key" aria-hidden="true"></i> Ganti Kata Sandi
+        <svg class="ic" aria-hidden="true"><use href="#i-kunci"></use></svg> Ganti Kata Sandi
       </button>
       <button class="btn btn-sm" type="button" onclick="handleLogout()">
-        <i class="bi bi-box-arrow-left" aria-hidden="true"></i> Keluar
+        <svg class="ic" aria-hidden="true"><use href="#i-keluar"></use></svg> Keluar
       </button>
       <button class="btn btn-sm" type="button" onclick="toggleTheme()" style="margin-top:8px">
-        <i class="bi bi-moon-stars" aria-hidden="true"></i> Mode gelap / terang
+        <svg class="ic" aria-hidden="true" data-ikon-tema><use href="#i-bulan"></use></svg> Mode gelap / terang
       </button>
     </div>
   </aside>
 
   <div class="panel-topbar" id="panelTopbar" hidden>
     <button class="icon-btn" type="button" aria-label="Buka menu panitia" onclick="togglePanelNav()">
-      <i class="bi bi-list" aria-hidden="true"></i>
+      <svg class="ic" aria-hidden="true"><use href="#i-menu"></use></svg>
     </button>
     <h1 id="panelTitle">Dashboard</h1>
     <button class="icon-btn" type="button" aria-label="Ganti mode gelap / terang" onclick="toggleTheme()">
-      <i class="bi bi-moon-stars" aria-hidden="true"></i>
+      <svg class="ic" aria-hidden="true" data-ikon-tema><use href="#i-bulan"></use></svg>
     </button>
   </div>
 
@@ -162,9 +209,9 @@
       <!-- Alur dipadatkan jadi satu baris; rinciannya ada di halaman Alur -->
       <div class="alur-ringkas">
         <span class="ar-no mono">01</span><span class="ar-teks">Isi formulir</span>
-        <i class="bi bi-chevron-right" aria-hidden="true"></i>
+        <svg class="ic" aria-hidden="true"><use href="#i-maju"></use></svg>
         <span class="ar-no mono">02</span><span class="ar-teks">Berkas diperiksa</span>
-        <i class="bi bi-chevron-right" aria-hidden="true"></i>
+        <svg class="ic" aria-hidden="true"><use href="#i-maju"></use></svg>
         <span class="ar-no mono">03</span><span class="ar-teks">Daftar ulang</span>
       </div>
 
@@ -176,7 +223,7 @@
 
       <div class="aksi-lengket">
         <button class="btn btn-primary" type="button" onclick="navigateTo('formulir')">
-          Daftar sekarang <i class="bi bi-arrow-right" aria-hidden="true"></i>
+          Daftar sekarang <svg class="ic" aria-hidden="true"><use href="#i-kanan"></use></svg>
         </button>
         <button class="btn" type="button" onclick="navigateTo('cek')">Cek status pendaftaran</button>
       </div>
@@ -208,13 +255,13 @@
         </li>
       </ol>
       <div class="section-title"><span class="idx">Program Pendidikan</span></div>
-      <h2 style="margin-bottom:12px">Pilihan Jenjang &amp; Kuota</h2>
+      <h2 style="margin-bottom:12px"><svg class="ic ic-judul" aria-hidden="true"><use href="#i-papan"></use></svg>Pilihan Jenjang &amp; Kuota</h2>
       <div class="grid-3" id="berandaJenjang">
         <div class="skel" style="height:160px"></div>
       </div>
 
       <div class="section-title"><span class="idx">Dokumen &amp; Kemudahan Akses</span></div>
-      <h2 style="margin-bottom:12px">Persyaratan Berkas &amp; Kebijakan Penerimaan</h2>
+      <h2 style="margin-bottom:12px"><svg class="ic ic-judul" aria-hidden="true"><use href="#i-dokumen"></use></svg>Persyaratan Berkas &amp; Kebijakan Penerimaan</h2>
       <div class="grid-2">
         <div class="card">
           <div class="eyebrow" style="margin-bottom:10px">Checklist dokumen wajib (3 dokumen digital)</div>
@@ -234,19 +281,19 @@
           <h3 style="margin-bottom:8px">Pendaftaran mandiri via ponsel</h3>
           <p class="muted small">Formulir dirancang ramah ponsel. Foto dokumen langsung dari kamera; sistem mengompres gambar otomatis agar di bawah 2 MB.</p>
           <div class="grid-2" style="gap:8px;margin-top:12px">
-            <div class="chip ok"><i class="bi bi-camera" aria-hidden="true"></i> Foto langsung dari kamera</div>
-            <div class="chip ok"><i class="bi bi-file-earmark-zip" aria-hidden="true"></i> Kompres otomatis &lt; 2 MB</div>
+            <div class="chip ok"><svg class="ic" aria-hidden="true"><use href="#i-kamera"></use></svg> Foto langsung dari kamera</div>
+            <div class="chip ok"><svg class="ic" aria-hidden="true"><use href="#i-arsip"></use></svg> Kompres otomatis &lt; 2 MB</div>
           </div>
           <div class="hairline"></div>
           <p class="small muted" style="margin-bottom:10px">Bantuan registrasi &amp; layanan operator</p>
           <a class="btn btn-block" id="btnWaHotline" href="#" target="_blank" rel="noopener">
-            <i class="bi bi-whatsapp" aria-hidden="true"></i> Konsultasi WhatsApp Panitia
+            <svg class="ic" aria-hidden="true"><use href="#i-whatsapp"></use></svg> Konsultasi WhatsApp Panitia
           </a>
         </div>
       </div>
 
       <div class="btn-row" style="margin-top:20px">
-        <button class="btn btn-primary" type="button" onclick="navigateTo('formulir')">Mulai isi formulir <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
+        <button class="btn btn-primary" type="button" onclick="navigateTo('formulir')">Mulai isi formulir <svg class="ic" aria-hidden="true"><use href="#i-kanan"></use></svg></button>
         <button class="btn" type="button" onclick="navigateTo('cek')">Sudah daftar? Cek status</button>
       </div>
     </section>
@@ -255,7 +302,7 @@
     <section class="view" id="view-formulir" aria-labelledby="h-formulir" hidden>
       <div class="kepala-layar">
         <button class="kl-balik" type="button" id="btnFormBalik" aria-label="Kembali">
-          <i class="bi bi-arrow-left" aria-hidden="true"></i>
+          <svg class="ic" aria-hidden="true"><use href="#i-kiri"></use></svg>
         </button>
         <div class="kl-teks">
           <div class="kl-judul" id="h-formulir">Formulir pendaftaran</div>
@@ -266,7 +313,7 @@
       <nav class="seg-langkah" id="wizStepper" aria-label="Langkah pendaftaran"></nav>
 
       <div class="draft-notice" id="draftNotice" hidden>
-        <span><i class="bi bi-floppy" aria-hidden="true"></i> Draf tersimpan di perangkat ini.</span>
+        <span><svg class="ic" aria-hidden="true"><use href="#i-simpan"></use></svg> Draf tersimpan di perangkat ini.</span>
         <button class="btn btn-sm" type="button" id="btnResetDraft">Hapus draf</button>
       </div>
 
@@ -276,7 +323,7 @@
         <fieldset class="wiz-step card" data-step="1" hidden>
           <legend class="visually-hidden">Langkah 1: Pilihan program</legend>
           <div class="card-h"><span class="section-idx">Langkah 1</span><span class="eyebrow">Wajib dipilih</span></div>
-          <h2 style="margin-bottom:6px">Jenjang apa yang dituju?</h2>
+          <h2 style="margin-bottom:6px"><svg class="ic ic-judul" aria-hidden="true"><use href="#i-papan"></use></svg>Jenjang apa yang dituju?</h2>
           <p class="muted small">Jenjang menentukan kurikulum dan kuota. Kuota ditampilkan secara real-time.</p>
           <div class="choice-grid" id="jenjangGrid" role="radiogroup" aria-label="Jenjang pendidikan"></div>
           <div class="field is-invalid-holder" id="jenjangErr" style="margin-top:6px"><span class="field-error" style="display:none">Pilih jenjang pendidikan.</span></div>
@@ -315,7 +362,7 @@
         <fieldset class="wiz-step card" data-step="2" hidden>
           <legend class="visually-hidden">Langkah 2: Biodata calon santri</legend>
           <div class="card-h"><span class="section-idx">Langkah 2</span><span class="eyebrow">Sesuai KK &amp; Akta</span></div>
-          <h2 style="margin-bottom:4px">Biodata calon santri</h2>
+          <h2 style="margin-bottom:4px"><svg class="ic ic-judul" aria-hidden="true"><use href="#i-orang"></use></svg>Biodata calon santri</h2>
           <p class="muted small" style="margin-bottom:18px">Pastikan data sesuai secara presisi dengan Kartu Keluarga (KK) dan Akta Kelahiran.</p>
 
           <div class="field" data-field>
@@ -368,7 +415,7 @@
                sebaran di Buku Induk benar; desa diketik karena daftar desa
                sering tertinggal dari pemekaran di lapangan. -->
           <fieldset class="alamat-set" id="alamatSet">
-            <legend class="field-label">Alamat domisili <span class="req">*</span></legend>
+            <legend class="field-label"><svg class="ic ic-judul" aria-hidden="true"><use href="#i-peta"></use></svg>Alamat domisili <span class="req">*</span></legend>
 
             <div class="field" data-field>
               <label class="field-label" for="alamatJalan">Jalan, dusun, atau nama perumahan <span class="req">*</span></label>
@@ -434,7 +481,7 @@
           </fieldset>
 
           <div class="field" data-field>
-            <label class="field-label" for="noWa">Nomor WhatsApp aktif wali santri <span class="req">*</span> <span class="field-hint">Notifikasi dikirim ke nomor ini</span></label>
+            <label class="field-label" for="noWa"><svg class="ic ic-judul" aria-hidden="true"><use href="#i-whatsapp"></use></svg>Nomor WhatsApp aktif wali santri <span class="req">*</span> <span class="field-hint">Notifikasi dikirim ke nomor ini</span></label>
             <div class="input-group">
               <span class="prefix" aria-hidden="true">+62</span>
               <input class="input num" id="noWa" name="noWa" type="tel" inputmode="tel" required maxlength="14" autocomplete="tel-national" placeholder="812xxxxxxx">
@@ -447,7 +494,7 @@
         <fieldset class="wiz-step card" data-step="3" hidden>
           <legend class="visually-hidden">Langkah 3: Data orang tua atau wali</legend>
           <div class="card-h"><span class="section-idx">Langkah 3</span><span class="eyebrow">Sesuai KK</span></div>
-          <h2 style="margin-bottom:18px">Data orang tua / wali</h2>
+          <h2 style="margin-bottom:18px"><svg class="ic ic-judul" aria-hidden="true"><use href="#i-orang-grup"></use></svg>Data orang tua / wali</h2>
           <div class="field" data-field>
             <label class="field-label" for="namaAyah">Nama ayah kandung <span class="req">*</span></label>
             <input class="input" id="namaAyah" name="namaAyah" type="text" required minlength="3" maxlength="100" autocomplete="off">
@@ -472,7 +519,7 @@
         <fieldset class="wiz-step card" data-step="4" hidden>
           <legend class="visually-hidden">Langkah 4: Asal sekolah</legend>
           <div class="card-h"><span class="section-idx">Langkah 4</span><span class="eyebrow">Riwayat pendidikan</span></div>
-          <h2 style="margin-bottom:18px">Asal sekolah</h2>
+          <h2 style="margin-bottom:18px"><svg class="ic ic-judul" aria-hidden="true"><use href="#i-sekolah"></use></svg>Asal sekolah</h2>
           <div class="field" data-field>
             <label class="field-label" for="asalSekolah">Nama sekolah asal <span class="req">*</span></label>
             <input class="input" id="asalSekolah" name="asalSekolah" type="text" required minlength="3" maxlength="120" autocomplete="off" placeholder="Contoh: MTs Darussalam Tebing Suluh">
@@ -489,7 +536,7 @@
         <fieldset class="wiz-step card" data-step="5" hidden>
           <legend class="visually-hidden">Langkah 5: Unggah berkas</legend>
           <div class="card-h"><span class="section-idx">Langkah 5</span><span class="eyebrow">Maks 2 MB per berkas</span></div>
-          <h2 style="margin-bottom:6px">Unggah berkas digital</h2>
+          <h2 style="margin-bottom:6px"><svg class="ic ic-judul" aria-hidden="true"><use href="#i-unggah"></use></svg>Unggah berkas digital</h2>
           <p class="muted small" style="margin-bottom:16px">Foto gambar akan dikompres otomatis. PDF harus ≤ 2 MB. Berkas tersimpan privat dan hanya dapat dibuka panitia.</p>
           <div class="stack" style="gap:12px">
             <div class="upload-box" data-berkas="KK">
@@ -500,10 +547,10 @@
               <input type="file" class="u-input" id="camKK" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true">
               <div class="u-aksi">
                 <button class="btn btn-sm u-kamera" type="button" data-kamera="KK" hidden>
-                  <i class="bi bi-camera" aria-hidden="true"></i> Ambil foto
+                  <svg class="ic" aria-hidden="true"><use href="#i-kamera"></use></svg> Ambil foto
                 </button>
                 <button class="btn btn-sm u-pilih" type="button" data-pilih="KK">
-                  <i class="bi bi-folder2-open" aria-hidden="true"></i> Pilih berkas
+                  <svg class="ic" aria-hidden="true"><use href="#i-folder"></use></svg> Pilih berkas
                 </button>
               </div>
               <span class="u-status" id="uKK">PDF, JPG, atau PNG · maks 2 MB</span>
@@ -516,10 +563,10 @@
               <input type="file" class="u-input" id="camKTP" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true">
               <div class="u-aksi">
                 <button class="btn btn-sm u-kamera" type="button" data-kamera="KTP" hidden>
-                  <i class="bi bi-camera" aria-hidden="true"></i> Ambil foto
+                  <svg class="ic" aria-hidden="true"><use href="#i-kamera"></use></svg> Ambil foto
                 </button>
                 <button class="btn btn-sm u-pilih" type="button" data-pilih="KTP">
-                  <i class="bi bi-folder2-open" aria-hidden="true"></i> Pilih berkas
+                  <svg class="ic" aria-hidden="true"><use href="#i-folder"></use></svg> Pilih berkas
                 </button>
               </div>
               <span class="u-status" id="uKTP">PDF, JPG, atau PNG · maks 2 MB</span>
@@ -532,10 +579,10 @@
               <input type="file" class="u-input" id="camSKL" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true">
               <div class="u-aksi">
                 <button class="btn btn-sm u-kamera" type="button" data-kamera="SKL" hidden>
-                  <i class="bi bi-camera" aria-hidden="true"></i> Ambil foto
+                  <svg class="ic" aria-hidden="true"><use href="#i-kamera"></use></svg> Ambil foto
                 </button>
                 <button class="btn btn-sm u-pilih" type="button" data-pilih="SKL">
-                  <i class="bi bi-folder2-open" aria-hidden="true"></i> Pilih berkas
+                  <svg class="ic" aria-hidden="true"><use href="#i-folder"></use></svg> Pilih berkas
                 </button>
               </div>
               <span class="u-status" id="uSKL">PDF, JPG, atau PNG · maks 2 MB</span>
@@ -548,10 +595,10 @@
               <input type="file" class="u-input" id="camFOTO" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true">
               <div class="u-aksi">
                 <button class="btn btn-sm u-kamera" type="button" data-kamera="FOTO" hidden>
-                  <i class="bi bi-camera" aria-hidden="true"></i> Ambil foto
+                  <svg class="ic" aria-hidden="true"><use href="#i-kamera"></use></svg> Ambil foto
                 </button>
                 <button class="btn btn-sm u-pilih" type="button" data-pilih="FOTO">
-                  <i class="bi bi-folder2-open" aria-hidden="true"></i> Pilih berkas
+                  <svg class="ic" aria-hidden="true"><use href="#i-folder"></use></svg> Pilih berkas
                 </button>
               </div>
               <span class="u-status" id="uFOTO">JPG atau PNG · latar biru disarankan</span>
@@ -563,7 +610,7 @@
         <fieldset class="wiz-step card" data-step="6" hidden>
           <legend class="visually-hidden">Langkah 6: Konfirmasi dan kirim</legend>
           <div class="card-h"><span class="section-idx">Langkah 6</span><span class="eyebrow">Periksa sebelum kirim</span></div>
-          <h2 style="margin-bottom:12px">Konfirmasi data</h2>
+          <h2 style="margin-bottom:12px"><svg class="ic ic-judul" aria-hidden="true"><use href="#i-centang-kotak"></use></svg>Konfirmasi data</h2>
           <div class="review" id="reviewBox"></div>
           <div class="hairline"></div>
           <label class="checkline">
@@ -577,7 +624,7 @@
           <button class="btn" type="button" id="btnPrev">← Kembali</button>
           <button class="btn btn-primary" type="button" id="btnNext">Simpan &amp; lanjut ke langkah 02 →</button>
           <button class="btn btn-primary" type="submit" id="btnSubmit" hidden>
-            <i class="bi bi-send" aria-hidden="true"></i> Kirim pendaftaran
+            <svg class="ic" aria-hidden="true"><use href="#i-kirim"></use></svg> Kirim pendaftaran
           </button>
         </div>
       </form>
@@ -611,7 +658,7 @@
           </div>
         </div>
         <div class="btn-row">
-          <button class="btn btn-primary" type="submit" id="btnCek"><i class="bi bi-search" aria-hidden="true"></i> Lacak status</button>
+          <button class="btn btn-primary" type="submit" id="btnCek"><svg class="ic" aria-hidden="true"><use href="#i-cari"></use></svg> Lacak status</button>
           <button class="btn" type="button" id="btnCekReset">Reset pencarian</button>
         </div>
       </form>
@@ -670,15 +717,35 @@
 
   <!-- Navigasi bawah petugas. Hanya tampil di ponsel; di layar lebar sidebar
        yang dipakai, karena menunya lebih dari empat. -->
+
+  <!-- ══════════ TAB BAR BAWAH (navigasi utama publik) ══════════ -->
+  <nav class="main-nav" id="mainNav" aria-label="Menu utama">
+    <button class="nav-tab" type="button" data-nav="beranda" onclick="navigateTo('beranda')">
+      <svg class="ic" aria-hidden="true"><use href="#i-beranda"></use></svg><span>Beranda</span>
+    </button>
+    <button class="nav-tab" type="button" data-nav="alur" onclick="navigateTo('alur')">
+      <svg class="ic" aria-hidden="true"><use href="#i-alur"></use></svg><span>Alur</span>
+    </button>
+    <button class="nav-tab nav-utama" type="button" data-nav="formulir" onclick="navigateTo('formulir')">
+      <svg class="ic" aria-hidden="true"><use href="#i-formulir"></use></svg><span>Daftar</span>
+    </button>
+    <button class="nav-tab" type="button" data-nav="cek" onclick="navigateTo('cek')">
+      <svg class="ic" aria-hidden="true"><use href="#i-status"></use></svg><span>Status</span>
+    </button>
+    <button class="nav-tab nav-login" type="button" data-nav="login" onclick="navigateTo('login')">
+      <svg class="ic" aria-hidden="true"><use href="#i-panitia"></use></svg><span>Panitia</span>
+    </button>
+  </nav>
+
   <nav class="nav-bawah" id="navBawah" aria-label="Menu petugas"></nav>
 
   <!-- ══════════ AKSI TEMPEL (hanya ponsel, hanya beranda) ══════════ -->
   <div class="cta-sticky" id="ctaSticky">
     <button class="btn btn-primary" type="button" onclick="navigateTo('formulir')">
-      Daftar Sekarang <i class="bi bi-arrow-right" aria-hidden="true"></i>
+      Daftar Sekarang <svg class="ic" aria-hidden="true"><use href="#i-kanan"></use></svg>
     </button>
     <button class="btn" type="button" onclick="navigateTo('cek')">
-      <i class="bi bi-search" aria-hidden="true"></i> Cek Status
+      <svg class="ic" aria-hidden="true"><use href="#i-cari"></use></svg> Cek Status
     </button>
   </div>
 
@@ -718,12 +785,12 @@
     <div class="modal-box">
       <div class="modal-head">
         <h2 id="previewTitle">Pratinjau</h2>
-        <button class="icon-btn" type="button" aria-label="Tutup pratinjau" onclick="closeModal('modalPreview')"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+        <button class="icon-btn" type="button" aria-label="Tutup pratinjau" onclick="closeModal('modalPreview')"><svg class="ic" aria-hidden="true"><use href="#i-tutup"></use></svg></button>
       </div>
       <div class="modal-body"><div class="preview-stage" id="previewBody"></div></div>
       <div class="modal-foot">
         <button class="btn" type="button" onclick="closeModal('modalPreview')">Tutup</button>
-        <button class="btn btn-primary" type="button" id="previewDownload"><i class="bi bi-download" aria-hidden="true"></i> Unduh</button>
+        <button class="btn btn-primary" type="button" id="previewDownload"><svg class="ic" aria-hidden="true"><use href="#i-unduh"></use></svg> Unduh</button>
       </div>
     </div>
   </div>
@@ -744,7 +811,7 @@
   <div class="modal-ui" id="modalSandi" role="dialog" aria-modal="true" aria-labelledby="sandiTitle" hidden>
     <div class="modal-box" style="max-width:480px">
       <div class="modal-head"><h2 id="sandiTitle">Ganti kata sandi</h2>
-        <button class="icon-btn" type="button" aria-label="Tutup" onclick="closeModal('modalSandi')"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+        <button class="icon-btn" type="button" aria-label="Tutup" onclick="closeModal('modalSandi')"><svg class="ic" aria-hidden="true"><use href="#i-tutup"></use></svg></button>
       </div>
       <form id="formSandi" novalidate>
         <div class="modal-body">
@@ -771,7 +838,7 @@
   <div class="modal-ui" id="modalAkun" role="dialog" aria-modal="true" aria-labelledby="akunTitle" hidden>
     <div class="modal-box" style="max-width:520px">
       <div class="modal-head"><h2 id="akunTitle">Tambah akun petugas</h2>
-        <button class="icon-btn" type="button" aria-label="Tutup" onclick="closeModal('modalAkun')"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+        <button class="icon-btn" type="button" aria-label="Tutup" onclick="closeModal('modalAkun')"><svg class="ic" aria-hidden="true"><use href="#i-tutup"></use></svg></button>
       </div>
       <form id="formAkun" novalidate>
         <div class="modal-body">
@@ -810,7 +877,7 @@
         <div class="cred-box" id="kredText"></div>
       </div>
       <div class="modal-foot">
-        <button class="btn" type="button" id="kredCopy"><i class="bi bi-clipboard" aria-hidden="true"></i> Salin</button>
+        <button class="btn" type="button" id="kredCopy"><svg class="ic" aria-hidden="true"><use href="#i-salin"></use></svg> Salin</button>
         <button class="btn btn-primary" type="button" onclick="closeModal('modalKredensial')">Sudah dicatat</button>
       </div>
     </div>

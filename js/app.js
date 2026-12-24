@@ -15,13 +15,13 @@
     sinkron: 'view-sinkron'
   };
   var PANEL_MENU = [
-    { id: 'dashboard', label: 'Dashboard', icon: 'bi-speedometer2', peran: ['Admin', 'Panitia'] },
-    { id: 'data', label: 'Data pendaftar', icon: 'bi-table', peran: ['Admin', 'Panitia'] },
-    { id: 'verifikasi', label: 'Verifikasi berkas', icon: 'bi-check2-square', peran: ['Panitia'] },
-    { id: 'rekap', label: 'Rekap & ekspor', icon: 'bi-file-earmark-spreadsheet', peran: ['Panitia'] },
-    { id: 'pengaturan', label: 'Pengaturan formulir', icon: 'bi-gear', peran: ['Admin'] },
-    { id: 'akun', label: 'Akun & log', icon: 'bi-people', peran: ['Admin'] },
-    { id: 'sinkron', label: 'Sinkron Buku Induk', icon: 'bi-arrow-left-right', peran: ['Admin'] }
+    { id: 'dashboard', label: 'Dashboard', icon: 'ukur', peran: ['Admin', 'Panitia'] },
+    { id: 'data', label: 'Data pendaftar', icon: 'tabel', peran: ['Admin', 'Panitia'] },
+    { id: 'verifikasi', label: 'Verifikasi berkas', icon: 'centang-kotak', peran: ['Panitia'] },
+    { id: 'rekap', label: 'Rekap & ekspor', icon: 'lembar', peran: ['Panitia'] },
+    { id: 'pengaturan', label: 'Pengaturan formulir', icon: 'gigi', peran: ['Admin'] },
+    { id: 'akun', label: 'Akun & log', icon: 'orang-grup', peran: ['Admin'] },
+    { id: 'sinkron', label: 'Sinkron Buku Induk', icon: 'sinkron', peran: ['Admin'] }
   ];
   var PANEL_IDS = PANEL_MENU.map(function (m) { return m.id; });
   var STATUS_LIST = ['Menunggu', 'Diterima', 'Daftar Ulang', 'Ditolak'];
@@ -85,10 +85,15 @@
       t = setTimeout(function () { fn.apply(c, a); }, ms);
     };
   }
+  var STATUS_IKON = { Menunggu: 'pasir', Diterima: 'centang-bulat', Ditolak: 'peringatan',
+    'Daftar Ulang': 'orang-centang' };
   function statusBadge(st) {
     var cls = { Menunggu: 'st-menunggu', Diterima: 'st-diterima', Ditolak: 'st-ditolak',
       'Daftar Ulang': 'st-daftarulang' }[st] || 'st-menunggu';
-    return '<span class="badge ' + cls + '">' + esc(st || 'Menunggu') + '</span>';
+    var ik = STATUS_IKON[st] || 'pasir';
+    return '<span class="badge ' + cls + '">' +
+      '<svg class="ic" aria-hidden="true"><use href="#i-' + ik + '"></use></svg>' +
+      esc(st || 'Menunggu') + '</span>';
   }
   function kuotaBar(terisi, kuota, label) {
     var pct = kuota > 0 ? Math.min(100, Math.round((terisi / kuota) * 100)) : 0;
@@ -123,7 +128,10 @@
     var el = document.createElement('div');
     el.className = 'toast t-' + (tipe || 'success');
     el.setAttribute('role', tipe === 'danger' ? 'alert' : 'status');
-    el.innerHTML = (judul ? '<span class="t-title">' + esc(judul) + '</span>' : '') + esc(msg);
+    var ikon = { danger: 'peringatan', warn: 'segitiga', info: 'info' }[tipe] || 'centang-bulat';
+    el.innerHTML = '<svg class="ic t-ikon" aria-hidden="true"><use href="#i-' + ikon + '"></use></svg>' +
+      '<span class="t-isi">' +
+      (judul ? '<span class="t-title">' + esc(judul) + '</span>' : '') + esc(msg) + '</span>';
     $('#toastStack').appendChild(el);
     setTimeout(function () {
       el.style.transition = 'opacity .2s';
@@ -264,6 +272,10 @@
   function galatDariBalasan(res) {
     var msg = String((res && res.message) || 'Permintaan gagal.');
     var e = new Error(msg.replace(/^(SESI_HABIS|AKSES_DITOLAK):\s*/, ''));
+    // Balasan mentah disimpan supaya penanganan di hulu bisa membedakan
+    // "server menolak aksinya" dari "aksinya jalan tapi datanya bermasalah".
+    e.balasan = res;
+    if (!res || res.message == null || res.message === '') e.tanpaPesan = true;
     if (msg.indexOf('SESI_HABIS:') === 0) { e.silent = true; sessionExpired(e.message); }
     else if (msg.indexOf('AKSES_DITOLAK:') === 0) { e.silent = true; toast(e.message, 'warn', 'Akses ditolak'); }
     return e;
@@ -454,13 +466,24 @@
     renderPanelNav();
   }
 
+  /* Ikon yang namanya dirangkai saat program berjalan, bukan ditulis di markup.
+     Didaftarkan di sini supaya pemeriksa sprite tahu keduanya harus ada. */
+  var IKON_DINAMIS = ['matahari', 'bulan', 'menu', 'tutup', 'dokumen', 'mata'];
+
+  /** Menukar ikon pada elemen SVG <use>; dipakai tombol tema dan tombol menu. */
+  function gantiIkon(elemen, nama) {
+    (elemen || []).forEach(function (el) {
+      if (!el) return;
+      var use = el.tagName === 'use' ? el : el.querySelector('use');
+      if (use) use.setAttribute('href', '#i-' + nama);
+    });
+  }
+
   /* ---------- Tema terang / gelap ---------- */
   function setTheme(t) {
     document.documentElement.setAttribute('data-theme', t);
     try { localStorage.setItem(THEME_KEY, t); } catch (e) { /* abaikan */ }
-    $$('i.bi-moon-stars, i.bi-sun').forEach(function (i) {
-      i.className = t === 'dark' ? 'bi bi-sun' : 'bi bi-moon-stars';
-    });
+    gantiIkon($$('[data-ikon-tema]'), t === 'dark' ? 'matahari' : 'bulan');
   }
   function toggleTheme() {
     setTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
@@ -503,6 +526,24 @@
   }
 
   /* Satu-satunya cara berpindah halaman. Tidak ada reload, tidak ada ?page=. */
+  /* Judul tiap layar untuk app bar. Beranda sengaja kosong: di sana app bar
+     menampilkan merek, seperti layar awal aplikasi ponsel pada umumnya. */
+  var JUDUL_LAYAR = {
+    beranda: '',
+    alur: 'Alur Pendaftaran',
+    formulir: 'Formulir Pendaftaran',
+    cek: 'Cek Status',
+    login: 'Login Panitia',
+    sukses: 'Pendaftaran Terkirim'
+  };
+
+  function aturAppBar(name, menuPanel) {
+    var judul = menuPanel ? menuPanel.label : JUDUL_LAYAR[name];
+    if (judul === undefined) judul = '';
+    setText('#abJudul', judul);
+    document.body.classList.toggle('pakai-judul', !!judul);
+  }
+
   function navigateTo(name, opts) {
     opts = opts || {};
     if (name === 'login' && S.token && !opts.force) name = 'dashboard';
@@ -537,6 +578,7 @@
     document.title = (menuAktif ? menuAktif.label + ' · ' : '') + 'PPDB An-Nur Tebing Suluh';
 
     document.body.setAttribute('data-view', name);
+    aturAppBar(name, menuAktif);
     closeNav();
     closePanelNav();
     S.current = name;
@@ -551,7 +593,7 @@
     var b = $('#navToggle');
     b.setAttribute('aria-expanded', String(open));
     b.setAttribute('aria-label', open ? 'Tutup menu' : 'Buka menu');
-    b.querySelector('i').className = open ? 'bi bi-x-lg' : 'bi bi-list';
+    gantiIkon([b], open ? 'tutup' : 'menu');
   }
   function closeNav() {
     var nav = $('#mainNav');
@@ -560,7 +602,7 @@
     var b = $('#navToggle');
     b.setAttribute('aria-expanded', 'false');
     b.setAttribute('aria-label', 'Buka menu');
-    b.querySelector('i').className = 'bi bi-list';
+    gantiIkon([b], 'menu');
   }
   function togglePanelNav() {
     var open = $('#panelSidebar').classList.toggle('is-open');
@@ -797,9 +839,9 @@
         '</div>' + jur +
         '<div class="btn-row" style="margin-top:auto">' +
         '<button class="btn btn-block ' + (j.kode === 'SMK' ? 'btn-primary' : '') + '" type="button" data-action="daftar-jenjang" data-jenjang="' + esc(j.kode) + '">' +
-        'Daftar ' + esc(j.kode) + ' <i class="bi bi-arrow-right" aria-hidden="true"></i></button>' +
+        'Daftar ' + esc(j.kode) + ' <svg class="ic" aria-hidden="true"><use href="#i-kanan"></use></svg></button>' +
         '</div></article>';
-    }).join('') || '<div class="empty"><i class="bi bi-info-circle" aria-hidden="true"></i><p>Belum ada jenjang yang dibuka.</p></div>';
+    }).join('') || '<div class="empty"><svg class="ic" aria-hidden="true"><use href="#i-info"></use></svg><p>Belum ada jenjang yang dibuka.</p></div>';
   }
 
   /**
@@ -1014,7 +1056,7 @@
     b.disabled = kurang.length > 0;
     b.innerHTML = kurang.length
       ? 'Lengkapi ' + esc(NAMA[kurang[0]]) + ' dulu'
-      : 'Lanjut ke pemeriksaan <i class="bi bi-arrow-right" aria-hidden="true"></i>';
+      : 'Lanjut ke pemeriksaan <svg class="ic" aria-hidden="true"><use href="#i-kanan"></use></svg>';
   }
 
   function wizGoto(n) {
@@ -1031,7 +1073,7 @@
     show($('#btnSubmit'), S.step === 6);
     if (S.step < 6) {
       $('#btnNext').innerHTML = esc(LABEL_LANJUT[S.step - 1] || 'Lanjut') +
-        ' <i class="bi bi-arrow-right" aria-hidden="true"></i>';
+        ' <svg class="ic" aria-hidden="true"><use href="#i-kanan"></use></svg>';
     }
     perbaruiTombolLanjut();
     if (S.step === 6) renderReview();
@@ -1215,10 +1257,36 @@
     var kotak = $('#alamatGalat');
     if (kotak) {
       kotak.hidden = false;
-      kotak.textContent = 'Daftar wilayah sedang tidak dapat dimuat' +
-        (er && er.message ? ' (' + er.message + ')' : '') +
-        '. Tulis alamat lengkap pada isian di atas.';
+      kotak.textContent = sebabWilayah(er) + ' Untuk sementara, tulis alamat lengkap pada isian di atas.';
     }
+  }
+
+  /**
+   * Menerjemahkan kegagalan getWilayah menjadi kalimat yang menunjuk tindakan.
+   *
+   * Satu kegagalan paling sering terjadi dan dulu hanya tampil sebagai
+   * "Permintaan gagal.": server membalas tanpa pesan karena aksi getWilayah
+   * belum dikenal di deployment yang aktif. Itu bukan kesalahan jaringan dan
+   * tidak akan sembuh dengan memuat ulang halaman, jadi kalimatnya harus
+   * menyebut backend, bukan koneksi.
+   */
+  function sebabWilayah(er) {
+    var msg = String((er && er.message) || '');
+    try {
+      console.warn('[PPDB] getWilayah gagal:', msg, (er && er.balasan) || null);
+    } catch (x) { /* konsol tidak selalu ada */ }
+
+    if (/tidak dikenal/i.test(msg) || (er && er.tanpaPesan)) {
+      return 'Daftar wilayah belum aktif di server: backend PPDB belum mengenal aksi getWilayah. ' +
+        'Pasang berkas WilayahBukuInduk.gs di proyek Apps Script, lalu Deploy \u2192 Kelola deployment \u2192 Versi baru.';
+    }
+    if (/REF_Wilayah|WILAYAH_SHEET_ID|spreadsheet/i.test(msg)) {
+      return 'Server tidak menemukan atau tidak dapat membaca spreadsheet REF_Wilayah (' + msg + ').';
+    }
+    if (/koneksi|jaringan|tidak membalas|timeout/i.test(msg)) {
+      return 'Daftar wilayah gagal dimuat karena koneksi ke server terputus.';
+    }
+    return 'Daftar wilayah sedang tidak dapat dimuat' + (msg ? ' (' + msg + ')' : '') + '.';
   }
 
   /** Memasang perilaku berjenjang; dipanggil sekali saat aplikasi dimulai. */
@@ -1470,7 +1538,7 @@
       // membuktikan bahwa fotonya memang masuk, bukan ditolak diam-diam.
       st.innerHTML = esc(info.nama) + ' · ' + esc(fmtKB(info.size)) +
         (info.compressed
-          ? '<br><span class="u-kecil"><i class="bi bi-arrow-down-circle" aria-hidden="true"></i>' +
+          ? '<br><span class="u-kecil"><svg class="ic" aria-hidden="true"><use href="#i-unduh"></use></svg>' +
             esc(fmtKB(info.asli)) + ' diperkecil jadi ' + esc(fmtKB(info.size)) + '</span>'
           : '');
     } else if (meta.wajib) {
@@ -1543,7 +1611,7 @@
   function setSubmitBusy(on) {
     var b = $('#btnSubmit');
     b.disabled = on;
-    b.innerHTML = on ? 'Mengirim berkas…' : '<i class="bi bi-send" aria-hidden="true"></i> Kirim pendaftaran';
+    b.innerHTML = on ? 'Mengirim berkas…' : '<svg class="ic" aria-hidden="true"><use href="#i-kirim"></use></svg> Kirim pendaftaran';
   }
   function submitForm() {
     if (S.submitting) return;
@@ -1586,7 +1654,7 @@
     // itulah satu-satunya hal yang wajib mereka simpan.
     $('#inner-sukses').innerHTML =
       '<div class="sukses-kepala">' +
-        '<span class="sk-ikon" aria-hidden="true"><i class="bi bi-check-lg"></i></span>' +
+        '<span class="sk-ikon" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-centang"></use></svg></span>' +
         '<h1 id="h-sukses" tabindex="-1">Pendaftaran terkirim</h1>' +
         '<p>Berkas ' + esc(d.namaSantri) + ' sudah kami terima.</p>' +
       '</div>' +
@@ -1595,19 +1663,19 @@
         '<div class="sn-baris">' +
           '<span class="sn-kode mono">' + esc(d.noReg) + '</span>' +
           '<button class="btn btn-sm" type="button" data-action="salin-noreg" data-no="' + esc(d.noReg) + '" aria-label="Salin nomor registrasi">' +
-            '<i class="bi bi-copy" aria-hidden="true"></i></button>' +
+            '<svg class="ic" aria-hidden="true"><use href="#i-salin"></use></svg></button>' +
         '</div>' +
-        '<p class="sn-ingat"><i class="bi bi-exclamation-circle" aria-hidden="true"></i> ' +
+        '<p class="sn-ingat"><svg class="ic" aria-hidden="true"><use href="#i-peringatan"></use></svg> ' +
           'Simpan nomor ini. Dipakai bersama NIK untuk mengecek status pendaftaran.</p>' +
       '</div>' +
       '<div class="stack" style="margin-top:12px">' +
-        '<button class="btn btn-primary btn-block" type="button" data-action="sukses-unduh"><i class="bi bi-download" aria-hidden="true"></i> Unduh bukti pendaftaran</button>' +
-        (d.waLink ? '<a class="btn btn-block" href="' + esc(d.waLink) + '" target="_blank" rel="noopener"><i class="bi bi-whatsapp" aria-hidden="true"></i> Gabung grup WhatsApp ' + esc(d.jenjang) + '</a>' : '') +
+        '<button class="btn btn-primary btn-block" type="button" data-action="sukses-unduh"><svg class="ic" aria-hidden="true"><use href="#i-unduh"></use></svg> Unduh bukti pendaftaran</button>' +
+        (d.waLink ? '<a class="btn btn-block" href="' + esc(d.waLink) + '" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-whatsapp"></use></svg> Gabung grup WhatsApp ' + esc(d.jenjang) + '</a>' : '') +
       '</div>' +
       '<div class="card sukses-lanjut">' +
         '<h3>Selanjutnya</h3>' +
         '<ol class="linimasa">' +
-          '<li class="is-selesai"><span class="lm-tanda" aria-hidden="true"><i class="bi bi-check"></i></span>' +
+          '<li class="is-selesai"><span class="lm-tanda" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-centang"></use></svg></span>' +
             '<div><strong>Formulir terkirim</strong><span>' + esc(fmtTgl(new Date().toISOString())) + '</span></div></li>' +
           '<li class="is-proses"><span class="lm-tanda" aria-hidden="true"></span>' +
             '<div><strong>Berkas diperiksa panitia</strong><span>Biasanya 1&ndash;3 hari kerja. Kabarnya lewat WhatsApp.</span></div></li>' +
@@ -1629,7 +1697,7 @@
     var KELAS_LM = { selesai: 'is-selesai', proses: 'is-proses', menunggu: '' };
     var progress = (d.progress || []).map(function (p) {
       return '<li class="' + (KELAS_LM[p.state] || '') + '">' +
-        '<span class="lm-tanda" aria-hidden="true">' + (p.state === 'selesai' ? '<i class="bi bi-check"></i>' : '') + '</span>' +
+        '<span class="lm-tanda" aria-hidden="true">' + (p.state === 'selesai' ? '<svg class="ic" aria-hidden="true"><use href="#i-centang"></use></svg>' : '') + '</span>' +
         '<div><strong>' + esc(p.label) + '</strong>' +
         '<span>' + esc(PROGRESS_TEXT[p.state] || '') + '</span></div></li>';
     }).join('');
@@ -1648,7 +1716,7 @@
         '<ol class="linimasa ck-linimasa">' + progress + '</ol>' +
       '</article>' +
       '<button class="btn btn-block" type="button" data-action="cek-unduh" style="margin-top:12px">' +
-        '<i class="bi bi-download" aria-hidden="true"></i> Unduh bukti terbaru</button>' +
+        '<svg class="ic" aria-hidden="true"><use href="#i-unduh"></use></svg> Unduh bukti terbaru</button>' +
       '<p class="small muted" style="margin-top:10px">Status belum berubah? Berkas diperiksa 1&ndash;3 hari kerja.</p>' +
       kartuBantuan(cfg, jadwal);
     S.cekCtx = { noReg: d.noReg, nama: d.nama };
@@ -1699,8 +1767,8 @@
       '<p>Sekretariat PPDB' + (jadwal ? ', ' + jadwal : '') + '.</p>' +
       '<div class="kb-tombol">' +
         (wa ? '<a class="btn btn-primary" href="https://wa.me/62' + esc(wa) + '" target="_blank" rel="noopener">' +
-          '<i class="bi bi-whatsapp" aria-hidden="true"></i> WhatsApp</a>' : '') +
-        (telp ? '<a class="btn" href="tel:' + esc(telp) + '"><i class="bi bi-telephone" aria-hidden="true"></i> Telepon</a>' : '') +
+          '<svg class="ic" aria-hidden="true"><use href="#i-whatsapp"></use></svg> WhatsApp</a>' : '') +
+        (telp ? '<a class="btn" href="tel:' + esc(telp) + '"><svg class="ic" aria-hidden="true"><use href="#i-telepon"></use></svg> Telepon</a>' : '') +
       '</div></div>';
   }
   function cekSubmit(e) {
@@ -1903,7 +1971,7 @@
       var badge = (m.id === 'verifikasi' && pending) ? '<span class="nav-count" aria-label="' + pending + ' menunggu">' + pending + '</span>' : '';
       return '<li><button type="button" data-action="go" data-view="' + m.id + '"' +
         (S.current === m.id ? ' aria-current="page"' : '') + '>' +
-        '<i class="bi ' + m.icon + '" aria-hidden="true"></i><span>' + esc(m.label) + '</span>' + badge + '</button></li>';
+        '<svg class="ic" aria-hidden="true"><use href="#i-' + m.icon + '"></use></svg><span>' + esc(m.label) + '</span>' + badge + '</button></li>';
     }).join('');
     setText('#panelWho', S.user.nama);
     setText('#panelRole', S.user.peran + ' · ' + S.user.username);
@@ -1927,7 +1995,7 @@
       var label = m.label.split(' ')[0];
       return '<a href="#/' + m.id + '" data-action="go" data-view="' + m.id + '"' +
         (S.current === m.id ? ' aria-current="page"' : '') + '>' +
-        '<i class="bi ' + m.icon + '" aria-hidden="true"></i>' + lencana +
+        '<svg class="ic" aria-hidden="true"><use href="#i-' + m.icon + '"></use></svg>' + lencana +
         '<span>' + esc(label) + '</span></a>';
     }).join('');
   }
@@ -1964,7 +2032,7 @@
         '<div class="ka-angka"><span class="mono">' + menunggu + '</span> pendaftar</div>' +
         (adaData && lama ? '<div class="ka-sub">' + lama + ' di antaranya sudah lebih dari 3 hari</div>' : '') +
       '</div>' +
-      '<i class="bi bi-chevron-right" aria-hidden="true"></i></a>';
+      '<svg class="ic" aria-hidden="true"><use href="#i-maju"></use></svg></a>';
   }
 
   /* ---------- Dashboard ---------- */
@@ -1995,7 +2063,7 @@
     var kpi = function (label, val, sub, cls, icon, pill, pillVal) {
       return '<div class="kpi ' + (cls || '') + '">' +
         '<div class="k-head"><span class="k-label">' + esc(label) + '</span>' +
-        '<span class="k-ico" aria-hidden="true"><i class="bi ' + (icon || 'bi-dot') + '"></i></span></div>' +
+        '<span class="k-ico" aria-hidden="true"><svg class="ic"><use href="#i-' + (icon || 'info') + '"></use></svg></span></div>' +
         '<div class="k-value">' + esc(val) + '</div>' +
         '<div class="k-sub">' + esc(sub) + '</div>' +
         (pill ? '<div class="k-foot"><span class="k-pill">' + esc(pill) + '</span>' +
@@ -2023,26 +2091,26 @@
       '<div class="page-head" style="margin-bottom:16px"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-end">' +
       '<div><span class="eyebrow">Ringkasan · T.A. ' + esc(d.tahunAjaran) + ' · diperbarui ' + esc(fmtTgl(d.diperbarui)) + '</span>' +
       '<h1>Dashboard PPDB</h1></div>' +
-      '<button class="btn btn-sm" type="button" data-action="dash-refresh"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Segarkan</button>' +
+      '<button class="btn btn-sm" type="button" data-action="dash-refresh"><svg class="ic" aria-hidden="true"><use href="#i-segarkan"></use></svg> Segarkan</button>' +
       '</div></div>' +
       '<div class="kpi-grid">' +
-      kpi('Total pendaftar', total, 'Formulir masuk tahun ajaran berjalan', '', 'bi-people',
+      kpi('Total pendaftar', total, 'Formulir masuk tahun ajaran berjalan', '', 'orang-grup',
         'Kuota ' + (d.totalKuota ? Math.round(d.totalTerisi / d.totalKuota * 100) : 0) + '%', 'Pagu ' + d.totalKuota) +
-      kpi('Menunggu verifikasi', ps.Menunggu, 'Perlu pengecekan KK, KTP, dan SKL', 'is-warn', 'bi-clock-history',
+      kpi('Menunggu verifikasi', ps.Menunggu, 'Perlu pengecekan KK, KTP, dan SKL', 'is-warn', 'pasir',
         'Prioritas panitia', 'SLA 1×24 jam') +
-      kpi('Diterima', ps.Diterima, 'Siap daftar ulang fisik di sekretariat', '', 'bi-check2-circle',
+      kpi('Diterima', ps.Diterima, 'Siap daftar ulang fisik di sekretariat', '', 'centang-bulat',
         'Status sah', total ? Math.round(ps.Diterima / total * 100) + '% terverifikasi' : '0%') +
-      kpi('Ditolak', ps.Ditolak, 'Berkas tidak lolos seleksi administrasi', 'is-danger', 'bi-exclamation-triangle',
+      kpi('Ditolak', ps.Ditolak, 'Berkas tidak lolos seleksi administrasi', 'is-danger', 'segitiga',
         'Menunggu respon wali', total ? Math.round(ps.Ditolak / total * 100) + '%' : '0%') +
       '</div>' +
       '<div class="kpi-grid" style="margin-top:12px">' +
-      kpi('Kuota terisi', d.totalTerisi + ' / ' + d.totalKuota, 'Akumulasi seluruh jenjang', 'is-terracotta', 'bi-pie-chart',
+      kpi('Kuota terisi', d.totalTerisi + ' / ' + d.totalKuota, 'Akumulasi seluruh jenjang', 'is-terracotta', 'diagram',
         'Sisa ' + Math.max(0, d.totalKuota - d.totalTerisi) + ' kursi', '') +
-      kpi('Santri MUKIM', d.perKategori.MUKIM, 'Tinggal di asrama, pembinaan 24 jam', '', 'bi-house-heart',
+      kpi('Santri MUKIM', d.perKategori.MUKIM, 'Tinggal di asrama, pembinaan 24 jam', '', 'asrama',
         'Asrama', '') +
-      kpi('Santri NONMUKIM', d.perKategori.NONMUKIM, 'Tinggal di rumah sendiri, pulang-pergi', '', 'bi-signpost-split',
+      kpi('Santri NONMUKIM', d.perKategori.NONMUKIM, 'Tinggal di rumah sendiri, pulang-pergi', '', 'cabang',
         'Rumah sendiri', '') +
-      kpi('Sudah daftar ulang', ps['Daftar Ulang'] || 0, 'Resmi tercatat & dikirim ke Buku Induk', '', 'bi-person-check',
+      kpi('Sudah daftar ulang', ps['Daftar Ulang'] || 0, 'Resmi tercatat & dikirim ke Buku Induk', '', 'orang-centang',
         'Tuntas', total ? Math.round((ps['Daftar Ulang'] || 0) / total * 100) + '%' : '0%') +
       '</div>' +
       '<div class="grid-2" style="margin-top:16px">' +
@@ -2057,7 +2125,7 @@
       '<div class="insight-panel"><span class="eyebrow">Insight otomatis (berbasis aturan)</span><ul>' + (insights || '<li>Belum ada data.</li>') + '</ul></div>' +
       '<section class="card"><div class="card-h"><span class="section-idx">03</span><span class="eyebrow">Kelengkapan berkas</span></div>' + berkasBars + '</section>' +
       '</div>' +
-      (isPanitia() ? '<div class="btn-row" style="margin-top:16px"><button class="btn btn-primary" type="button" data-action="go" data-view="verifikasi">Buka antrean verifikasi <i class="bi bi-arrow-right" aria-hidden="true"></i></button></div>' : '');
+      (isPanitia() ? '<div class="btn-row" style="margin-top:16px"><button class="btn btn-primary" type="button" data-action="go" data-view="verifikasi">Buka antrean verifikasi <svg class="ic" aria-hidden="true"><use href="#i-kanan"></use></svg></button></div>' : '');
   }
 
   /* ---------- Data pendaftar (tabel, filter, halaman, batch) ---------- */
@@ -2202,7 +2270,7 @@
     if (layarSempit()) {
       body.innerHTML = slice.length
         ? slice.map(function (r) { return kartuPendaftar(r, canBatch); }).join('')
-        : '<tr><td><div class="empty"><i class="bi bi-inbox" aria-hidden="true"></i><p>Tidak ada data yang sesuai filter.</p></div></td></tr>';
+        : '<tr><td><div class="empty"><svg class="ic" aria-hidden="true"><use href="#i-kotak-masuk"></use></svg><p>Tidak ada data yang sesuai filter.</p></div></td></tr>';
       selarasPilihSemua(slice);
       renderPager(all.length, pages, start, slice.length);
       updateBatchBar();
@@ -2225,9 +2293,9 @@
         '<td data-label="Status">' + statusBadge(r.status) + '</td>' +
         '<td class="td-actions"><button class="btn btn-sm' + (canBatch && r.status === 'Menunggu' ? ' btn-primary' : '') +
         '" type="button" data-action="open-detail" data-no="' + esc(r.noReg) + '">' +
-        '<i class="bi ' + (canBatch ? 'bi-file-earmark-text' : 'bi-eye') + '" aria-hidden="true"></i> ' +
+        '<svg class="ic" aria-hidden="true"><use href="#i-' + (canBatch ? 'dokumen' : 'mata') + '"></use></svg> ' +
         (canBatch ? 'Periksa' : 'Lihat') + '</button></td></tr>';
-    }).join('') : '<tr><td colspan="8"><div class="empty"><i class="bi bi-inbox" aria-hidden="true"></i><p>Tidak ada data yang sesuai filter.</p></div></td></tr>';
+    }).join('') : '<tr><td colspan="8"><div class="empty"><svg class="ic" aria-hidden="true"><use href="#i-kotak-masuk"></use></svg><p>Tidak ada data yang sesuai filter.</p></div></td></tr>';
 
     selarasPilihSemua(slice);
     renderPager(all.length, pages, start, slice.length);
@@ -2386,7 +2454,7 @@
       '<h1>Verifikasi berkas</h1>' +
       '<p class="muted">' + rows.length + ' pendaftar menunggu keputusan, diurutkan dari yang tertua.</p></div>';
     var aksi = rows.length
-      ? '<div class="btn-row" style="margin-bottom:12px"><button class="btn btn-primary" type="button" data-action="open-detail" data-no="' + esc(rows[0].noReg) + '">Periksa yang tertua <i class="bi bi-arrow-right" aria-hidden="true"></i></button></div>'
+      ? '<div class="btn-row" style="margin-bottom:12px"><button class="btn btn-primary" type="button" data-action="open-detail" data-no="' + esc(rows[0].noReg) + '">Periksa yang tertua <svg class="ic" aria-hidden="true"><use href="#i-kanan"></use></svg></button></div>'
       : '';
     var list = rows.slice(0, 50).map(function (r) {
       return '<article class="card" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">' +
@@ -2399,7 +2467,7 @@
     box.innerHTML = head + aksi +
       (rows.length ? '<div class="stack">' + list + '</div>' +
         (rows.length > 50 ? '<p class="small muted" style="margin-top:10px">Menampilkan 50 antrean tertua.</p>' : '')
-        : '<div class="empty"><i class="bi bi-check2-circle" aria-hidden="true"></i><p>Antrean kosong. Semua pendaftar sudah diperiksa.</p></div>');
+        : '<div class="empty"><svg class="ic" aria-hidden="true"><use href="#i-centang-bulat"></use></svg><p>Antrean kosong. Semua pendaftar sudah diperiksa.</p></div>');
   }
 
   function openDetail(noReg) {
@@ -2444,11 +2512,11 @@
         '<label class="field-label" for="decKet">Catatan (opsional, maks 500 karakter)</label>' +
         '<textarea class="textarea" id="decKet" rows="2" maxlength="500" placeholder="Contoh: Ijazah kurang jelas, mohon unggah ulang."></textarea>' +
         '<div class="btn-row">' +
-        '<button class="btn btn-primary" type="button" data-action="set-status" data-status="Diterima"><i class="bi bi-check2" aria-hidden="true"></i> Tetapkan diterima</button>' +
-        '<button class="btn btn-danger" type="button" data-action="set-status" data-status="Ditolak"><i class="bi bi-x-lg" aria-hidden="true"></i> Tetapkan ditolak</button>' +
-        (d.status === 'Diterima' ? '<button class="btn btn-dark" type="button" data-action="set-status" data-status="Daftar Ulang"><i class="bi bi-person-check" aria-hidden="true"></i> Tandai sudah daftar ulang</button>' : '') +
+        '<button class="btn btn-primary" type="button" data-action="set-status" data-status="Diterima"><svg class="ic" aria-hidden="true"><use href="#i-centang"></use></svg> Tetapkan diterima</button>' +
+        '<button class="btn btn-danger" type="button" data-action="set-status" data-status="Ditolak"><svg class="ic" aria-hidden="true"><use href="#i-tutup"></use></svg> Tetapkan ditolak</button>' +
+        (d.status === 'Diterima' ? '<button class="btn btn-dark" type="button" data-action="set-status" data-status="Daftar Ulang"><svg class="ic" aria-hidden="true"><use href="#i-orang-centang"></use></svg> Tandai sudah daftar ulang</button>' : '') +
         (d.status !== 'Menunggu' ? '<button class="btn" type="button" data-action="set-status" data-status="Menunggu">Kembalikan ke menunggu</button>' : '') +
-        '<a class="btn" href="https://wa.me/' + esc(wa) + '?text=' + encodeURIComponent(pesan) + '" target="_blank" rel="noopener"><i class="bi bi-whatsapp" aria-hidden="true"></i> Hubungi wali</a>' +
+        '<a class="btn" href="https://wa.me/' + esc(wa) + '?text=' + encodeURIComponent(pesan) + '" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-whatsapp"></use></svg> Hubungi wali</a>' +
         '</div></div></section>'
       : '';
     box.innerHTML =
@@ -2556,7 +2624,7 @@
       '<div class="field"><label class="field-label" for="rkSampai">sampai</label><input class="input" type="date" id="rkSampai" data-role="rk" data-key="sampai"></div></div>' +
       '</div></div>' +
       '<p class="small" id="rekapCount" aria-live="polite" style="margin:14px 0"></p>' +
-      '<div class="btn-row"><button class="btn btn-primary" type="button" id="btnExport" data-action="rekap-export"><i class="bi bi-download" aria-hidden="true"></i> Unduh CSV</button></div>' +
+      '<div class="btn-row"><button class="btn btn-primary" type="button" id="btnExport" data-action="rekap-export"><svg class="ic" aria-hidden="true"><use href="#i-unduh"></use></svg> Unduh CSV</button></div>' +
       '</section>';
     syncRekapForm();
     updateRekapCount();
@@ -2681,7 +2749,7 @@
       '</section>' +
       '<div class="eyebrow" style="margin:18px 0 10px">Jenjang, kuota &amp; grup WhatsApp</div>' +
       jenjangCards +
-      '<div class="btn-row" style="margin-top:8px"><button class="btn btn-primary" type="submit"><i class="bi bi-floppy" aria-hidden="true"></i> Simpan pengaturan</button></div>' +
+      '<div class="btn-row" style="margin-top:8px"><button class="btn btn-primary" type="submit"><svg class="ic" aria-hidden="true"><use href="#i-simpan"></use></svg> Simpan pengaturan</button></div>' +
       '</form>';
   }
 
@@ -2731,7 +2799,7 @@
         '<h1>Akun petugas &amp; log aktivitas</h1><p class="muted small">Kata sandi sementara ditampilkan sekali. Petugas wajib menggantinya setelah masuk.</p></div>' +
         '<div class="grid-2">' +
         '<section class="card"><div class="card-h"><span class="section-idx">01</span>' +
-        '<button class="btn btn-sm btn-primary" type="button" data-action="akun-add"><i class="bi bi-person-plus" aria-hidden="true"></i> Tambah akun</button></div>' +
+        '<button class="btn btn-sm btn-primary" type="button" data-action="akun-add"><svg class="ic" aria-hidden="true"><use href="#i-orang-tambah"></use></svg> Tambah akun</button></div>' +
         '<div class="table-wrap"><table class="grid"><thead><tr><th scope="col">Username</th><th scope="col">Nama</th><th scope="col">Peran</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Aksi</span></th></tr></thead><tbody id="akunBody"></tbody></table></div></section>' +
         '<section class="card"><div class="card-h"><span class="section-idx">02</span><span class="eyebrow">30 aktivitas terakhir</span></div><ul class="log-list" id="logList"></ul></section>' +
         '</div>';
@@ -2844,7 +2912,7 @@
     var kpi = function (label, val, sub, cls, icon) {
       return '<div class="kpi ' + (cls || '') + '">' +
         '<div class="k-head"><span class="k-label">' + esc(label) + '</span>' +
-        '<span class="k-ico" aria-hidden="true"><i class="bi ' + icon + '"></i></span></div>' +
+        '<span class="k-ico" aria-hidden="true"><svg class="ic"><use href="#i-' + icon + '"></use></svg></span></div>' +
         '<div class="k-value">' + esc(val) + '</div><div class="k-sub">' + esc(sub) + '</div></div>';
     };
     var baris = (d.daftar || []).map(function (r) {
@@ -2873,9 +2941,9 @@
       '<p class="muted small">Santri yang sudah berstatus Daftar Ulang dikirim otomatis ke aplikasi Buku Induk. ' +
       'Santri MUKIM dibuatkan dua catatan: unit formal dan MADIN.</p></div>' +
       '<div class="btn-row">' +
-      '<button class="btn btn-sm" type="button" data-action="sinkron-segarkan"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Segarkan</button>' +
+      '<button class="btn btn-sm" type="button" data-action="sinkron-segarkan"><svg class="ic" aria-hidden="true"><use href="#i-segarkan"></use></svg> Segarkan</button>' +
       '<button class="btn btn-sm btn-primary" type="button" data-action="sinkron-kirim"' + (belum ? ' disabled' : '') + '>' +
-      '<i class="bi bi-send" aria-hidden="true"></i> Kirim antrean sekarang</button>' +
+      '<svg class="ic" aria-hidden="true"><use href="#i-kirim"></use></svg> Kirim antrean sekarang</button>' +
       '</div></div></div>' +
       (belum
         ? '<div class="note-box" style="margin-bottom:16px"><span class="eyebrow">Belum terhubung</span>' +
@@ -2884,17 +2952,17 @@
         : (d.aktif ? '' : '<div class="note-box" style="margin-bottom:16px"><span class="eyebrow">Dijeda</span>' +
           'Sinkron otomatis sedang dimatikan lewat Script Property <strong>SINKRON_AKTIF</strong>. Pengiriman manual tetap bisa.</div>')) +
       '<div class="kpi-grid">' +
-      kpi('Sudah daftar ulang', h.total, 'Seluruh santri yang resmi masuk', '', 'bi-person-check') +
-      kpi('Terkirim', h.terkirim, 'Sudah tercatat di Buku Induk', '', 'bi-cloud-check') +
-      kpi('Menunggu kirim', h.antre, 'Akan dikirim pemicu berkala', 'is-warn', 'bi-hourglass-split') +
-      kpi('Gagal', h.gagal, 'Berhenti otomatis setelah ' + d.maksCoba + ' percobaan', 'is-danger', 'bi-exclamation-triangle') +
+      kpi('Sudah daftar ulang', h.total, 'Seluruh santri yang resmi masuk', '', 'orang-centang') +
+      kpi('Terkirim', h.terkirim, 'Sudah tercatat di Buku Induk', '', 'awan') +
+      kpi('Menunggu kirim', h.antre, 'Akan dikirim pemicu berkala', 'is-warn', 'pasir') +
+      kpi('Gagal', h.gagal, 'Berhenti otomatis setelah ' + d.maksCoba + ' percobaan', 'is-danger', 'segitiga') +
       '</div>' +
       (baris
         ? '<div class="table-wrap" style="margin-top:16px"><table class="grid"><thead><tr>' +
           '<th scope="col">No. registrasi</th><th scope="col">Nama santri</th><th scope="col">Unit tujuan</th>' +
           '<th scope="col">Sinkron</th><th scope="col">Keterangan</th>' +
           '<th scope="col"><span class="visually-hidden">Aksi</span></th></tr></thead><tbody>' + baris + '</tbody></table></div>'
-        : '<div class="empty" style="margin-top:16px"><i class="bi bi-inbox" aria-hidden="true"></i>' +
+        : '<div class="empty" style="margin-top:16px"><svg class="ic" aria-hidden="true"><use href="#i-kotak-masuk"></use></svg>' +
           '<p>Belum ada santri berstatus Daftar Ulang.</p></div>');
   }
 

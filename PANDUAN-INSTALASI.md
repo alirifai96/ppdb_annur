@@ -11,6 +11,44 @@ Urutannya **wajib backend dulu**, karena frontend memerlukan URL `/exec` yang ba
 
 ---
 
+## Yang baru di versi 3.0 — konsep aplikasi ponsel
+
+Tampilan diubah menjadi aplikasi ponsel, bukan situs yang dikecilkan.
+
+- **Tab bar di bawah layar** berisi lima tujuan: Beranda, Alur, Daftar, Status,
+  Panitia. Menu tarik-turun di pojok kanan atas dihapus; semua tujuan kini
+  terlihat sekaligus dan dapat dijangkau satu ketukan dengan ibu jari.
+- **App bar ringkas** di atas: merek pada beranda, judul layar pada layar
+  lainnya. Di layar formulir app bar ini disembunyikan karena formulir sudah
+  punya kepala layar sendiri (tombol kembali, langkah ke-n, tombol simpan).
+- **Bingkai selebar ponsel** juga di laptop. Dibuka di layar lebar, aplikasi
+  tetap selebar ponsel dan terpusat, sehingga tangkapan layar pada panduan
+  untuk wali santri cocok di perangkat mana pun.
+- **Ikon di seluruh layar**: tab bar, judul tiap langkah formulir, label
+  alamat dan WhatsApp, lencana status, pesan toast, serta menu panitia.
+- **Lencana status memakai ikon**, bukan warna saja. Menunggu, Diterima,
+  Ditolak, dan Daftar Ulang kini terbedakan tanpa perlu membedakan warna.
+
+### Ikon tidak lagi diunduh dari internet
+
+Sebelumnya ikon berasal dari CDN (`cdn.jsdelivr.net`). Akibatnya, saat
+aplikasi dibuka tanpa sinyal — padahal itu justru janji utama PWA ini —
+seluruh ikon hilang dan tombol menjadi kotak kosong. Sejak versi 3.0 ikon
+digambar sendiri sebagai sprite SVG di dalam `index.html`, jadi selalu ikut
+terpasang. Tidak ada langkah tambahan untuk Anda; cukup push seperti biasa.
+
+### Satu perbaikan yang perlu Anda tahu
+
+Bar **"Tidak ada koneksi"** dan **"Versi baru tersedia"** sebelumnya selalu
+tampil di puncak halaman, meskipun koneksi baik-baik saja dan tidak ada versi
+baru. Penyebabnya aturan CSS yang mengalahkan atribut `hidden`. Sudah
+diperbaiki; kedua bar kini hanya muncul saat kondisinya benar-benar terjadi.
+
+**Pembaruan ini hanya menyentuh frontend.** Apps Script tidak perlu di-deploy
+ulang untuk perubahan ini. Jalankan `git add .` → `git commit` → `git push`.
+
+---
+
 ## Yang baru di versi 2.3 — alamat berjenjang
 
 Isian alamat tidak lagi satu kotak teks. Sekarang: jalan/dusun, RT, RW,
