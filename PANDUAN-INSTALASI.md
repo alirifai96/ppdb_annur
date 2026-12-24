@@ -20,23 +20,34 @@ desa diketik dengan saran yang muncul sesuai kecamatan.
 Akibatnya kolom `kode_prov` sampai `nama_desa` di Buku Induk — yang selama ini
 sengaja dikosongkan — kini terisi untuk setiap santri baru.
 
+Daftar wilayahnya dibaca dari spreadsheet **`REF_Wilayah`** — berkas tersendiri
+di folder aplikasi Buku Induk, bukan tab di dalam spreadsheet databasenya.
+
 **Pemasangan (sekali saja):**
 
-1. Di Apps Script **Buku Induk**, tempel `CekWilayahBukuInduk.gs`, jalankan
-   `cekWilayah()`, dan catat nama sheet daftar wilayahnya.
-2. Di Apps Script **PPDB**, tempel `WilayahBukuInduk.gs`.
-3. Di PPDB, buka **Setelan proyek → Properti skrip**, tambahkan
-   `BUKU_INDUK_SHEET_ID` berisi ID spreadsheet Buku Induk (potongan panjang
-   di URL-nya, di antara `/d/` dan `/edit`).
-4. Pastikan akun yang menjalankan PPDB punya akses **baca** ke spreadsheet
-   Buku Induk.
-5. Jalankan `ujiWilayah()` di PPDB. Fungsi itu melaporkan apakah susunan
-   sheetnya terbaca dan menampilkan contoh di tiap tingkat.
-6. Jalankan ulang `setupAppEnvironment()` sekali. Sheet `Pendaftar` akan
+1. Di Apps Script **PPDB**, tempel `WilayahBukuInduk.gs`.
+2. Di PPDB, buka **Setelan proyek → Properti skrip**, lalu isi **salah satu**:
+   - `WILAYAH_SHEET_ID` — ID spreadsheet `REF_Wilayah` (potongan panjang di
+     URL-nya, di antara `/d/` dan `/edit`). Paling pasti.
+   - `BUKU_INDUK_SHEET_ID` — ID spreadsheet database Buku Induk. Modul akan
+     mencari berkas bernama `REF_Wilayah` di folder yang sama, lalu mengingat
+     ID-nya supaya pencarian itu hanya terjadi sekali.
+3. Pastikan akun yang menjalankan PPDB punya akses **baca** ke `REF_Wilayah`.
+4. Jalankan `ujiWilayah()` di PPDB. Fungsi itu melaporkan apakah susunan
+   kolomnya terbaca dan menampilkan contoh di tiap tingkat.
+5. Jalankan ulang `setupAppEnvironment()` sekali. Sheet `Pendaftar` akan
    mendapat kolom baru (`AlamatJalan`, `RT`, `RW`, `KodeProv` … `NamaDesa`)
    yang **ditambahkan di ujung kanan** — tidak ada kolom lama yang bergeser.
-7. **Deploy ulang** web app PPDB (Deploy → Kelola deployment → Versi baru).
-8. Kirim ulang frontend seperti biasa (`git add .` → `git commit` → `git push`).
+6. **Deploy ulang** web app PPDB (Deploy → Kelola deployment → Versi baru).
+7. Kirim ulang frontend seperti biasa (`git add .` → `git commit` → `git push`).
+
+Bila `ujiWilayah()` mengeluh susunan kolomnya tidak dikenali, tempel
+`CekWilayahBukuInduk.gs` di Apps Script **Buku Induk**, jalankan `cekWilayah()`,
+lalu kirimkan log-nya. Fungsi itu membaca saja dan melaporkan isi `REF_Wilayah`
+beserta kolom wilayah di sheet `Siswa`.
+
+Bila suatu saat `REF_Wilayah` diganti dengan berkas baru, jalankan
+`segarkanCacheWilayah()` di PPDB supaya ID lama dilupakan.
 
 **Bila daftar wilayah tidak dapat dimuat** — misalnya langkah 2 atau 3 belum
 dikerjakan — formulir tidak buntu: dropdown disembunyikan dan diganti satu
