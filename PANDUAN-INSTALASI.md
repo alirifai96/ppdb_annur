@@ -11,6 +11,42 @@ Urutannya **wajib backend dulu**, karena frontend memerlukan URL `/exec` yang ba
 
 ---
 
+## Yang baru di versi 2.3 — alamat berjenjang
+
+Isian alamat tidak lagi satu kotak teks. Sekarang: jalan/dusun, RT, RW,
+lalu **provinsi → kabupaten/kota → kecamatan** dipilih dari daftar, dan nama
+desa diketik dengan saran yang muncul sesuai kecamatan.
+
+Akibatnya kolom `kode_prov` sampai `nama_desa` di Buku Induk — yang selama ini
+sengaja dikosongkan — kini terisi untuk setiap santri baru.
+
+**Pemasangan (sekali saja):**
+
+1. Di Apps Script **Buku Induk**, tempel `CekWilayahBukuInduk.gs`, jalankan
+   `cekWilayah()`, dan catat nama sheet daftar wilayahnya.
+2. Di Apps Script **PPDB**, tempel `WilayahBukuInduk.gs`.
+3. Di PPDB, buka **Setelan proyek → Properti skrip**, tambahkan
+   `BUKU_INDUK_SHEET_ID` berisi ID spreadsheet Buku Induk (potongan panjang
+   di URL-nya, di antara `/d/` dan `/edit`).
+4. Pastikan akun yang menjalankan PPDB punya akses **baca** ke spreadsheet
+   Buku Induk.
+5. Jalankan `ujiWilayah()` di PPDB. Fungsi itu melaporkan apakah susunan
+   sheetnya terbaca dan menampilkan contoh di tiap tingkat.
+6. Jalankan ulang `setupAppEnvironment()` sekali. Sheet `Pendaftar` akan
+   mendapat kolom baru (`AlamatJalan`, `RT`, `RW`, `KodeProv` … `NamaDesa`)
+   yang **ditambahkan di ujung kanan** — tidak ada kolom lama yang bergeser.
+7. **Deploy ulang** web app PPDB (Deploy → Kelola deployment → Versi baru).
+8. Kirim ulang frontend seperti biasa (`git add .` → `git commit` → `git push`).
+
+**Bila daftar wilayah tidak dapat dimuat** — misalnya langkah 2 atau 3 belum
+dikerjakan — formulir tidak buntu: dropdown disembunyikan dan diganti satu
+isian alamat bebas, disertai penjelasan. Pendaftaran tetap bisa diselesaikan,
+hanya kolom kode wilayah di Buku Induk yang kosong untuk pendaftar itu.
+
+Pendaftar yang masuk **sebelum** fitur ini tetap aman: alamat satu barisnya
+dipakai sebagai cadangan, dan kolom kode wilayahnya dibiarkan kosong — tidak
+diisi tebakan hasil mengurai teks.
+
 ## Yang baru di versi 2.2 — tata letak aplikasi
 
 Seluruh tampilan disamakan dengan papan desain: beranda memuat kartu tenggat

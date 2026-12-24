@@ -47,7 +47,8 @@
     page: 1,
     rekap: { status: [], jenjang: '', kategori: '', jurusan: '', dari: '', sampai: '' },
     step: 1, berkas: {}, submitting: false, lastResult: null, lastNik: '',
-    detailNoReg: null, pending: 0, opener: null, confirmResolve: null, previewUrl: null
+    detailNoReg: null, pending: 0, opener: null, confirmResolve: null, previewUrl: null,
+    wilayah: { kodeDesa: '' }, alamatBebas: false
   };
   var ENTER = {};         // handler per view, diisi bagian lain
 
@@ -149,6 +150,7 @@
     submitPendaftaran: ['payload'],
     cekStatusPendaftar: ['noReg', 'nik'],
     getBuktiPdfPublik: ['noReg', 'nik'],
+    getWilayah: ['tingkat', 'induk'],
     getDataPendaftar: ['token'],
     getDetailPendaftar: ['token', 'noReg'],
     getBerkasBase64: ['token', 'noReg', 'kode'],
@@ -649,7 +651,7 @@
     MUKIM: 'MUKIM — Asrama (tinggal di pesantren)',
     NONMUKIM: 'NONMUKIM — Rumah sendiri (pulang-pergi)'
   };
-  var STEP_FIELDS = { 2: ['namaSantri', 'nik', 'nisn', 'tempatLahir', 'tanggalLahir', 'alamat', 'noWa'], 3: ['namaAyah', 'namaIbu'], 4: ['asalSekolah', 'email'] };
+  var STEP_FIELDS = { 2: ['namaSantri', 'nik', 'nisn', 'tempatLahir', 'tanggalLahir', 'alamatJalan', 'rt', 'rw', 'provinsi', 'kabupaten', 'kecamatan', 'desa', 'noWa'], 3: ['namaAyah', 'namaIbu'], 4: ['asalSekolah', 'email'] };
 
   function normWa(v) {
     var d = digits(v);
@@ -720,7 +722,13 @@
         return 'Tanggal lahir tidak valid.';
       }
     },
-    alamat: { test: function (v) { return v.trim().length >= 10; }, msg: 'Alamat wajib diisi (minimal 10 karakter).' },
+    alamatJalan: { test: function (v) { return v.trim().length >= 4; }, msg: 'Isi nama jalan atau dusun (minimal 4 karakter).' },
+    rt: { test: function (v) { return v.trim() === '' || /^\d{1,3}$/.test(v.trim()); }, msg: 'RT berupa angka, maksimal 3 digit.' },
+    rw: { test: function (v) { return v.trim() === '' || /^\d{1,3}$/.test(v.trim()); }, msg: 'RW berupa angka, maksimal 3 digit.' },
+    provinsi: { test: function (v) { return v.trim() !== ''; }, msg: 'Pilih provinsi.' },
+    kabupaten: { test: function (v) { return v.trim() !== ''; }, msg: 'Pilih kabupaten atau kota.' },
+    kecamatan: { test: function (v) { return v.trim() !== ''; }, msg: 'Pilih kecamatan.' },
+    desa: { test: function (v) { return v.trim().length >= 2; }, msg: 'Isi nama desa atau kelurahan.' },
     noWa: { test: function (v) { return /^8\d{7,11}$/.test(normWa(v)); }, msg: 'Nomor WhatsApp tidak valid (contoh: 812xxxxxxx).' },
     namaAyah: { test: function (v) { return v.trim().length >= 3; }, msg: 'Nama ayah wajib diisi.' },
     namaIbu: { test: function (v) { return v.trim().length >= 3; }, msg: 'Nama ibu wajib diisi.' },
@@ -1062,17 +1070,202 @@
     return ok;
   }
 
+  /* ---------- Alamat berjenjang ---------- */
+
+  /**
+   * Menggabung isian alamat jadi satu baris.
+   *
+   * Tetap dikirim sebagai `alamat` karena PDF bukti, surat, dan ekspor rekap
+   * sudah memakai bentuk itu. Mengubah semuanya sekaligus berarti menyentuh
+   * bagian yang tidak diminta; bentuk terurai dikirim berdampingan.
+   */
+  function susunAlamat(v) {
+    var bagian = [];
+    if (v.alamatJalan) bagian.push(v.alamatJalan.trim());
+    var rtrw = [];
+    if (v.rt) rtrw.push('RT ' + v.rt.trim());
+    if (v.rw) rtrw.push('RW ' + v.rw.trim());
+    if (rtrw.length) bagian.push(rtrw.join(' / '));
+    if (v.desa) bagian.push('Desa ' + v.desa.trim());
+    if (v.namaKecamatan) bagian.push('Kec. ' + v.namaKecamatan);
+    if (v.namaKabupaten) bagian.push(v.namaKabupaten);
+    if (v.namaProvinsi) bagian.push(v.namaProvinsi);
+    return bagian.join(', ');
+  }
+
+  // Urutan tingkat. Dipakai untuk satu aturan sederhana: apa pun yang
+  // berubah, SEMUA tingkat di bawahnya dibersihkan. Versi sebelumnya hanya
+  // membersihkan dua tingkat ke bawah, sehingga mengganti provinsi
+  // meninggalkan saran desa dari kecamatan lama — dan wali santri bisa
+  // memilih desa milik provinsi yang sudah tidak dipilih lagi.
+  var WIL_URUT = ['provinsi', 'kabupaten', 'kecamatan', 'desa'];
+  var WIL_KOSONG = {
+    provinsi: 'Pilih provinsi', kabupaten: 'Pilih provinsi dulu',
+    kecamatan: 'Pilih kabupaten dulu'
+  };
+
+  /**
+   * Mengisi satu tingkat dropdown wilayah.
+   *
+   * Bila daftar gagal dimuat, isian tidak dibiarkan buntu: seluruh blok
+   * wilayah berubah menjadi satu isian teks bebas. Pendaftaran yang gagal
+   * diselesaikan lebih merugikan daripada kolom rekap yang kosong.
+   */
+  function muatWilayah(tingkat, induk, pilih) {
+    var sel = $('#' + tingkat);
+    if (!sel) return Promise.resolve();
+    sel.disabled = true;
+    sel.innerHTML = '<option value="">Memuat&hellip;</option>';
+    return Data.ambil('getWilayah', [tingkat, induk || ''], { silent: true })
+      .then(function (res) {
+        // Data.ambil mengembalikan seluruh balasan; isinya ada di .data.
+        // Penyegaran latar yang gagal mengembalikan null, jadi ikut dijaga.
+        var daftar = (res && res.data && res.data.daftar) || [];
+        sel.innerHTML = '<option value="">' + (daftar.length ? WIL_KOSONG[tingkat] || 'Pilih' : 'Tidak ada pilihan') + '</option>' +
+          daftar.map(function (x) {
+            return '<option value="' + esc(x.kode) + '">' + esc(x.nama) + '</option>';
+          }).join('');
+        sel.disabled = daftar.length === 0;
+        if (pilih) sel.value = pilih;
+        return daftar;
+      })
+      .catch(function (er) {
+        tampilkanAlamatBebas(er);
+        return [];
+      });
+  }
+
+  /** Saran desa; tetap boleh diketik bebas bila daftarnya tidak ada. */
+  function muatSaranDesa(kodeKec) {
+    var list = $('#desaSaran');
+    if (!list) return;
+    list.innerHTML = '';
+    if (!kodeKec) return;
+    Data.ambil('getWilayah', ['desa', kodeKec], { silent: true })
+      .then(function (res) {
+        list.innerHTML = (((res && res.data && res.data.daftar) || [])).map(function (x) {
+          return '<option value="' + esc(x.nama) + '" data-kode="' + esc(x.kode) + '"></option>';
+        }).join('');
+      })
+      .catch(function () { /* saran bersifat tambahan; diam saja bila gagal */ });
+  }
+
+  /**
+   * Jalan mundur ketika daftar wilayah tidak tersedia.
+   * Dropdown disembunyikan dan diganti satu isian alamat bebas, sehingga
+   * pendaftaran tetap bisa diselesaikan.
+   */
+  function tampilkanAlamatBebas(er) {
+    if (S.alamatBebas) return;
+    S.alamatBebas = true;
+    var LULUS_SELALU = { test: function () { return true; }, msg: '' };
+    ['provinsi', 'kabupaten', 'kecamatan'].forEach(function (t) {
+      var sel = $('#' + t);
+      if (!sel) return;
+      sel.required = false;
+      sel.closest('[data-field]').hidden = true;
+      // Atribut required di DOM saja tidak cukup: langkah formulir divalidasi
+      // oleh FIELD_RULES, jadi aturannya ikut dilonggarkan. Tanpa ini wali
+      // santri terhenti di langkah 2 tanpa isian yang bisa diperbaiki.
+      FIELD_RULES[t] = LULUS_SELALU;
+    });
+    var desa = $('#desa');
+    if (desa) {
+      desa.closest('[data-field]').querySelector('.field-label').innerHTML =
+        'Desa, kecamatan, kabupaten, provinsi <span class="req">*</span>';
+      desa.placeholder = 'Contoh: Tebing Suluh, Kec. Belitang, OKU Timur, Sumatera Selatan';
+      desa.setAttribute('minlength', '10');
+      FIELD_RULES.desa = { test: function (v) { return v.trim().length >= 10; },
+        msg: 'Tulis desa, kecamatan, kabupaten, dan provinsi.' };
+    }
+    var kotak = $('#alamatGalat');
+    if (kotak) {
+      kotak.hidden = false;
+      kotak.textContent = 'Daftar wilayah sedang tidak dapat dimuat' +
+        (er && er.message ? ' (' + er.message + ')' : '') +
+        '. Tulis alamat lengkap pada isian di atas.';
+    }
+  }
+
+  /** Memasang perilaku berjenjang; dipanggil sekali saat aplikasi dimulai. */
+  function pasangAlamatBerjenjang() {
+    var set = $('#alamatSet');
+    if (!set) return;
+    set.addEventListener('change', function (e) {
+      var t = e.target.getAttribute && e.target.getAttribute('data-wilayah');
+      if (!t) return;
+      var i = WIL_URUT.indexOf(t);
+      if (i === -1) return;
+      // Bersihkan seluruh tingkat di bawah yang baru diubah.
+      WIL_URUT.slice(i + 1).forEach(function (bawah) {
+        if (bawah === 'desa') {
+          $('#desa').value = '';
+          $('#desaSaran').innerHTML = '';
+          S.wilayah.kodeDesa = '';
+          return;
+        }
+        var sel = $('#' + bawah);
+        if (!sel) return;
+        sel.innerHTML = '<option value="">' + (WIL_KOSONG[bawah] || 'Pilih') + '</option>';
+        sel.disabled = true;
+      });
+      // Lalu muat tingkat tepat di bawahnya.
+      var anak = WIL_URUT[i + 1];
+      if (e.target.value && anak) {
+        if (anak === 'desa') muatSaranDesa(e.target.value);
+        else muatWilayah(anak, e.target.value);
+      }
+      saveDraftSoon();
+    });
+    // Desa diketik: bila persis sama dengan salah satu saran, kodenya ikut disimpan
+    var desa = $('#desa');
+    if (desa) {
+      desa.addEventListener('input', function () {
+        var opt = $$('#desaSaran option').filter(function (o) {
+          return o.value.toLowerCase() === desa.value.trim().toLowerCase();
+        })[0];
+        S.wilayah.kodeDesa = opt ? opt.getAttribute('data-kode') : '';
+      });
+    }
+    muatWilayah('provinsi', '');
+  }
+
+  /** Memulihkan pilihan wilayah dari draf, satu tingkat demi satu tingkat. */
+  function pulihkanWilayah(v) {
+    if (!v || !v.provinsi || S.alamatBebas) return;
+    muatWilayah('provinsi', '', v.provinsi).then(function () {
+      if (!v.kabupaten) return;
+      return muatWilayah('kabupaten', v.provinsi, v.kabupaten).then(function () {
+        if (!v.kecamatan) return;
+        return muatWilayah('kecamatan', v.kabupaten, v.kecamatan).then(function () {
+          muatSaranDesa(v.kecamatan);
+        });
+      });
+    });
+  }
+
   function wizNext() { if (validateStep(S.step, true)) wizGoto(S.step + 1); }
   function wizPrev() { wizGoto(S.step - 1); }
 
   function collectForm() {
     var f = $('#formDaftar');
     var v = {};
-    ['namaSantri', 'nik', 'nisn', 'tempatLahir', 'tanggalLahir', 'alamat', 'noWa', 'namaAyah', 'namaIbu', 'pekerjaanOrtu', 'asalSekolah', 'email'].forEach(function (n) {
+    ['namaSantri', 'nik', 'nisn', 'tempatLahir', 'tanggalLahir', 'alamatJalan', 'rt', 'rw', 'desa', 'noWa', 'namaAyah', 'namaIbu', 'pekerjaanOrtu', 'asalSekolah', 'email'].forEach(function (n) {
       var el = f.querySelector('[name="' + n + '"]');
       v[n] = el ? el.value : '';
     });
     v.tanggalLahir = toIsoDate(v.tanggalLahir) || v.tanggalLahir;
+    // Wilayah dikirim sebagai kode DAN nama. Kode dipakai Buku Induk untuk
+    // rekap sebaran; nama dipakai di PDF dan surat, yang harus tetap terbaca
+    // walau daftar wilayah berubah di kemudian hari.
+    ['provinsi', 'kabupaten', 'kecamatan'].forEach(function (t) {
+      var el = f.querySelector('[name="' + t + '"]');
+      v[t] = el ? el.value : '';
+      v['nama' + t.charAt(0).toUpperCase() + t.slice(1)] =
+        el && el.selectedIndex > 0 ? el.options[el.selectedIndex].textContent.trim() : '';
+    });
+    v.kodeDesa = (S.wilayah && S.wilayah.kodeDesa) || '';
+    v.alamat = susunAlamat(v);
     v.jenjang = getRadio('jenjang');
     v.jurusan = getRadio('jurusan');
     v.kategori = getRadio('kategori');
@@ -1134,6 +1327,10 @@
     if (v.kategori) { var r = document.querySelector('input[name="kategori"][value="' + v.kategori + '"]'); if (r) r.checked = true; }
     if (v.jenisKelamin) { var r2 = document.querySelector('input[name="jenisKelamin"][value="' + v.jenisKelamin + '"]'); if (r2) r2.checked = true; }
     S.draftV = v;
+    if (v.kodeDesa) S.wilayah.kodeDesa = v.kodeDesa;
+    // Dropdown tidak bisa diisi sebelum daftarnya dimuat, jadi pemulihan
+    // wilayah berjalan terpisah dan bertahap dari provinsi ke bawah.
+    pulihkanWilayah(v);
     S.step = Math.min(6, Math.max(1, Number(d.step) || 1));
     S.maxStep = S.step;
     var terisi = Object.keys(v).some(function (k) { return v[k] && v[k] !== false; });
@@ -3006,6 +3203,9 @@
     pasangTombolPasang();
     pasangTombolMuatUlang();
     pasangPantauJaringan();
+    // Daftar provinsi dimuat lebih dulu, supaya pemulihan draf di baris
+    // berikutnya menemukan pilihannya sudah ada.
+    pasangAlamatBerjenjang();
     restoreDraft();
     renderPanelNav();
 
