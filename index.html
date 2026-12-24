@@ -134,111 +134,79 @@
 
     <!-- ── BERANDA ── -->
     <section class="view" id="view-beranda" aria-labelledby="h-beranda" hidden>
-      <div class="hero">
-        <div class="hero-grid">
-          <div>
-            <span class="status-pill" id="statusPendaftaran">Pendaftaran dibuka · T.A. 2026/2027</span>
-            <!-- Tenggat gelombang. Riset: separuh wali santri gagal menemukannya
-                 saat tersembunyi di halaman lain, sebagian sampai mencari ke Instagram. -->
-            <div class="tenggat" id="tenggat" hidden>
-              <span class="tg-angka mono" id="tenggatAngka">0</span>
-              <span class="tg-teks">
-                <strong id="tenggatLabel">hari lagi</strong>
-                <span id="tenggatTanggal">Ditutup —</span>
-              </span>
-            </div>
-            <h1 id="h-beranda">Pendaftaran Santri &amp;<br>
-              <span class="grad">Siswa Baru An-Nur</span>
-            </h1>
-            <p>Pondok Pesantren An-Nur Tebing Suluh menerima pendaftaran santri/siswa baru jenjang SMP, MA, dan SMK (Jurusan TKJ &amp; TKR) dengan kategori MUKIM (tinggal di asrama) atau NONMUKIM (pulang-pergi). Daftar dari rumah, unggah berkas, dan terima bukti pendaftaran PDF.</p>
-            <div class="btn-row" style="margin-top:22px">
-              <button class="btn btn-press" type="button" style="background:#fff;color:var(--p900);border-color:#fff" onclick="navigateTo('formulir')">
-                Daftar Sekarang <i class="bi bi-arrow-right" aria-hidden="true"></i>
-              </button>
-              <button class="btn" type="button" style="background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.45)" onclick="navigateTo('cek')">
-                <i class="bi bi-search" aria-hidden="true"></i> Cek Status Pendaftaran
-              </button>
-            </div>
-            <div class="trust-row">
-              <span class="ti"><span class="b" aria-hidden="true"><i class="bi bi-patch-check"></i></span><span><strong>Gratis</strong> biaya daftar awal</span></span>
-              <span class="ti"><span class="b" aria-hidden="true"><i class="bi bi-file-earmark-check"></i></span><span>Berkas <strong>PDF/JPG</strong> maks 2 MB</span></span>
-              <span class="ti"><span class="b" aria-hidden="true"><i class="bi bi-printer"></i></span><span>Bukti <strong>PDF A4</strong> otomatis</span></span>
-            </div>
-          </div>
-
-          <div class="hero-card">
-            <div class="hc-head">
-              <div>
-                <span class="eyebrow">Sistem PPDB Terpadu</span>
-                <h2>Ringkasan Layanan Online</h2>
-              </div>
-              <span class="badge st-diterima">Online 24 Jam</span>
-            </div>
-            <div class="hc-item">
-              <span class="hc-ico" aria-hidden="true"><i class="bi bi-phone"></i></span>
-              <div>
-                <h3>Daftar langsung dari ponsel</h3>
-                <p>Cukup foto dokumen dengan kamera ponsel, tanpa perlu mesin pemindai.</p>
-              </div>
-            </div>
-            <div class="hc-item">
-              <span class="hc-ico is-terra" aria-hidden="true"><i class="bi bi-shield-check"></i></span>
-              <div>
-                <h3>Berkas tersimpan privat</h3>
-                <p>Dokumen hanya dapat dibuka panitia yang berwenang dan setiap akses tercatat.</p>
-              </div>
-            </div>
-            <div class="hc-item">
-              <span class="hc-ico" aria-hidden="true"><i class="bi bi-chat-dots"></i></span>
-              <div>
-                <h3>Bukti PDF &amp; grup wali santri</h3>
-                <p>Unduh bukti registrasi seketika dan dapatkan tautan grup WhatsApp resmi.</p>
-              </div>
-            </div>
-            <div class="hc-foot">
-              <div>
-                <div class="lbl">Total kuota tersedia T.A. <span id="hcTahun">—</span></div>
-                <div class="val"><span id="hcKuota">—</span> kursi</div>
-              </div>
-              <button class="btn btn-sm" type="button" style="background:rgba(255,255,255,.16);color:#fff;border-color:rgba(255,255,255,.3)" onclick="navigateTo('formulir')">Lihat kuota</button>
-            </div>
-          </div>
-        </div>
-        <div class="hero-meta">
-          <span>FORMAT BERKAS: PDF / JPG (MAKS 2 MB PER BERKAS)</span>
-          <span>BUKTI REGISTRASI: PDF A4 · BIAYA: TUNAI DI KASIR SEKRETARIAT</span>
-        </div>
+      <div class="br-atas">
+        <span class="br-eyebrow" id="statusPendaftaran">Tahun ajaran 2026/2027</span>
+        <h1 id="h-beranda">Pendaftaran<br>Santri Baru</h1>
       </div>
 
-      <div class="section-title"><span class="idx">Panduan Mudah</span></div>
-      <h2 style="margin-bottom:12px">Alur Tahapan Pendaftaran</h2>
-      <div class="step-cards">
-        <article class="step-card">
-          <span class="tile">01</span>
-          <h3>Isi Formulir Online</h3>
-          <p>Pilih jenjang, lengkapi biodata santri, data orang tua/wali, dan asal sekolah.</p>
-          <div class="foot"><span>Durasi ± 7 menit</span><span>Data diri &amp; program</span></div>
-        </article>
-        <article class="step-card">
-          <span class="tile">02</span>
-          <h3>Unggah 3 Berkas</h3>
-          <p>KK, KTP orang tua/wali, dan Ijazah atau Surat Keterangan Lulus (SKL) dalam format digital.</p>
-          <div class="foot"><span>Maks 2 MB / berkas</span><span>JPG atau PDF</span></div>
-        </article>
-        <article class="step-card">
-          <span class="tile">03</span>
-          <h3>Terbit Bukti PDF &amp; WA</h3>
-          <p>Nomor registrasi dan bukti PDF A4 langsung terbit. Anda juga mendapat tautan grup WhatsApp.</p>
-          <div class="foot"><span>Instan</span><span>Siap cetak</span></div>
-        </article>
-        <article class="step-card is-final">
-          <span class="tile">04</span>
-          <h3>Daftar Ulang Fisik</h3>
-          <p>Bawa bukti cetak dan berkas fisik asli ke kantor sekretariat PPDB sesuai jadwal.</p>
-          <div class="foot"><span>On-site sekretariat</span><span>Verifikasi sekretariat</span></div>
-        </article>
+      <!-- Tenggat gelombang. Riset: separuh wali santri gagal menemukannya
+           saat tersembunyi di halaman lain, sebagian sampai mencari ke Instagram. -->
+      <div class="tenggat" id="tenggat" hidden>
+        <div class="tg-kepala">
+          <span class="tg-buka"><span class="tg-titik" aria-hidden="true"></span>DIBUKA</span>
+          <span class="tg-gelombang" id="tenggatGelombang">Gelombang 1</span>
+        </div>
+        <div class="tg-sisa">
+          <span class="tg-angka mono" id="tenggatAngka">0</span>
+          <span class="tg-satuan" id="tenggatLabel">hari lagi</span>
+        </div>
+        <div class="tg-tanggal" id="tenggatTanggal">Ditutup &mdash;</div>
       </div>
 
+      <!-- Sisa kuota: angka yang paling sering ditanyakan wali santri -->
+      <div class="card kuota-kartu">
+        <div class="kk-judul">Sisa kuota</div>
+        <div id="berandaKuota" class="kk-daftar"><p class="muted" style="margin:0;font-size:13px">Memuat&hellip;</p></div>
+      </div>
+
+      <!-- Alur dipadatkan jadi satu baris; rinciannya ada di halaman Alur -->
+      <div class="alur-ringkas">
+        <span class="ar-no mono">01</span><span class="ar-teks">Isi formulir</span>
+        <i class="bi bi-chevron-right" aria-hidden="true"></i>
+        <span class="ar-no mono">02</span><span class="ar-teks">Berkas diperiksa</span>
+        <i class="bi bi-chevron-right" aria-hidden="true"></i>
+        <span class="ar-no mono">03</span><span class="ar-teks">Daftar ulang</span>
+      </div>
+
+      <div class="br-isi"></div>
+
+      <p class="br-bantuan">Perlu dibantu? Hubungi sekretariat di
+        <a id="berandaHotline" href="tel:081273449988">0812-7344-9988</a>
+        (Senin&ndash;Kamis, 08.00&ndash;14.30&nbsp;WIB).</p>
+
+      <div class="aksi-lengket">
+        <button class="btn btn-primary" type="button" onclick="navigateTo('formulir')">
+          Daftar sekarang <i class="bi bi-arrow-right" aria-hidden="true"></i>
+        </button>
+        <button class="btn" type="button" onclick="navigateTo('cek')">Cek status pendaftaran</button>
+      </div>
+    </section>
+
+    <!-- ── ALUR ── -->
+    <section class="view" id="view-alur" aria-labelledby="h-alur" hidden>
+      <div class="view-head">
+        <span class="eyebrow">Panduan Pendaftaran</span>
+        <h1 id="h-alur">Alur Pendaftaran Lengkap</h1>
+        <p>Ikuti empat tahap berikut. Nomor registrasi Anda adalah kunci untuk mengecek status kapan pun.</p>
+      </div>
+      <ol class="stack" style="list-style:none;padding:0;margin:0">
+        <li class="card"><div class="card-h"><span class="section-idx">TAHAP 01</span><span class="badge">Mandiri · ± 7 menit</span></div>
+          <h3>Isi formulir online</h3>
+          <p class="muted">Pilih jenjang dan kategori tempat tinggal (MUKIM atau NONMUKIM). Untuk SMK, pilih jurusan TKJ atau TKR. Isi biodata santri sesuai Kartu Keluarga dan Akta Kelahiran, lalu data orang tua/wali dan asal sekolah.</p>
+        </li>
+        <li class="card"><div class="card-h"><span class="section-idx">TAHAP 02</span><span class="badge">Unggah berkas</span></div>
+          <h3>Unggah 3 berkas wajib</h3>
+          <p class="muted">KK, KTP orang tua/wali, dan Ijazah/SKL. Format PDF, JPG, atau PNG, maksimal 2 MB per berkas. Gambar dikompres otomatis bila terlalu besar.</p>
+        </li>
+        <li class="card"><div class="card-h"><span class="section-idx">TAHAP 03</span><span class="badge">Otomatis</span></div>
+          <h3>Terbit bukti pendaftaran PDF</h3>
+          <p class="muted">Sistem membuat nomor registrasi unik dan bukti PDF A4 satu halaman. Unduh atau cetak, lalu bergabung ke grup WhatsApp calon santri sesuai jenjang.</p>
+        </li>
+        <li class="card is-sorot"><div class="card-h"><span class="section-idx is-sorot">TAHAP 04</span><span class="badge st-diterima">Di kantor</span></div>
+          <h3>Verifikasi &amp; daftar ulang fisik</h3>
+          <p class="muted">Panitia memeriksa berkas dan mengubah status (Menunggu, Diterima, atau Ditolak). Bawa berkas fisik asli dan fotokopinya ke Gedung A Lantai 1 sesuai jadwal.</p>
+        </li>
+      </ol>
       <div class="section-title"><span class="idx">Program Pendidikan</span></div>
       <h2 style="margin-bottom:12px">Pilihan Jenjang &amp; Kuota</h2>
       <div class="grid-3" id="berandaJenjang">
@@ -276,33 +244,7 @@
           </a>
         </div>
       </div>
-    </section>
 
-    <!-- ── ALUR ── -->
-    <section class="view" id="view-alur" aria-labelledby="h-alur" hidden>
-      <div class="view-head">
-        <span class="eyebrow">Panduan Pendaftaran</span>
-        <h1 id="h-alur">Alur Pendaftaran Lengkap</h1>
-        <p>Ikuti empat tahap berikut. Nomor registrasi Anda adalah kunci untuk mengecek status kapan pun.</p>
-      </div>
-      <ol class="stack" style="list-style:none;padding:0;margin:0">
-        <li class="card"><div class="card-h"><span class="section-idx">TAHAP 01</span><span class="badge">Mandiri · ± 7 menit</span></div>
-          <h3>Isi formulir online</h3>
-          <p class="muted">Pilih jenjang dan kategori tempat tinggal (MUKIM atau NONMUKIM). Untuk SMK, pilih jurusan TKJ atau TKR. Isi biodata santri sesuai Kartu Keluarga dan Akta Kelahiran, lalu data orang tua/wali dan asal sekolah.</p>
-        </li>
-        <li class="card"><div class="card-h"><span class="section-idx">TAHAP 02</span><span class="badge">Unggah berkas</span></div>
-          <h3>Unggah 3 berkas wajib</h3>
-          <p class="muted">KK, KTP orang tua/wali, dan Ijazah/SKL. Format PDF, JPG, atau PNG, maksimal 2 MB per berkas. Gambar dikompres otomatis bila terlalu besar.</p>
-        </li>
-        <li class="card"><div class="card-h"><span class="section-idx">TAHAP 03</span><span class="badge">Otomatis</span></div>
-          <h3>Terbit bukti pendaftaran PDF</h3>
-          <p class="muted">Sistem membuat nomor registrasi unik dan bukti PDF A4 satu halaman. Unduh atau cetak, lalu bergabung ke grup WhatsApp calon santri sesuai jenjang.</p>
-        </li>
-        <li class="card" style="border:2px solid var(--deep);box-shadow:var(--shadow-press)"><div class="card-h"><span class="section-idx" style="background:var(--primary-action)">TAHAP 04</span><span class="badge st-diterima">Di kantor</span></div>
-          <h3>Verifikasi &amp; daftar ulang fisik</h3>
-          <p class="muted">Panitia memeriksa berkas dan mengubah status (Menunggu, Diterima, atau Ditolak). Bawa berkas fisik asli dan fotokopinya ke Gedung A Lantai 1 sesuai jadwal.</p>
-        </li>
-      </ol>
       <div class="btn-row" style="margin-top:20px">
         <button class="btn btn-primary" type="button" onclick="navigateTo('formulir')">Mulai isi formulir <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
         <button class="btn" type="button" onclick="navigateTo('cek')">Sudah daftar? Cek status</button>
@@ -311,18 +253,22 @@
 
     <!-- ── FORMULIR PENDAFTARAN (WIZARD 6 LANGKAH) ── -->
     <section class="view" id="view-formulir" aria-labelledby="h-formulir" hidden>
-      <div class="view-head">
-        <span class="eyebrow">Formulir Daring</span>
-        <h1 id="h-formulir">Formulir Calon Santri &amp; Siswa Baru</h1>
-        <p>Isian disimpan otomatis di perangkat Anda sebagai draf. Berkas tidak disimpan di perangkat dan perlu diunggah ulang bila halaman ditutup.</p>
+      <div class="kepala-layar">
+        <button class="kl-balik" type="button" id="btnFormBalik" aria-label="Kembali">
+          <i class="bi bi-arrow-left" aria-hidden="true"></i>
+        </button>
+        <div class="kl-teks">
+          <div class="kl-judul" id="h-formulir">Formulir pendaftaran</div>
+          <div class="kl-sub" id="formLangkahSub">Langkah 1 dari 6 &middot; Program</div>
+        </div>
+        <button class="btn btn-sm" type="button" id="btnSimpanDraf" title="Simpan isian di perangkat ini">Simpan</button>
       </div>
+      <nav class="seg-langkah" id="wizStepper" aria-label="Langkah pendaftaran"></nav>
 
       <div class="draft-notice" id="draftNotice" hidden>
         <span><i class="bi bi-floppy" aria-hidden="true"></i> Draf tersimpan di perangkat ini.</span>
-        <button class="btn btn-sm" type="button" id="btnResetDraft">Hapus draf &amp; mulai ulang</button>
+        <button class="btn btn-sm" type="button" id="btnResetDraft">Hapus draf</button>
       </div>
-
-      <nav class="stepper" id="wizStepper" aria-label="Langkah pendaftaran"></nav>
 
       <form id="formDaftar" novalidate autocomplete="on">
 
@@ -330,18 +276,18 @@
         <fieldset class="wiz-step card" data-step="1" hidden>
           <legend class="visually-hidden">Langkah 1: Pilihan program</legend>
           <div class="card-h"><span class="section-idx">Langkah 1</span><span class="eyebrow">Wajib dipilih</span></div>
-          <h2 style="margin-bottom:6px">Pilih jenjang pendidikan</h2>
+          <h2 style="margin-bottom:6px">Jenjang apa yang dituju?</h2>
           <p class="muted small">Jenjang menentukan kurikulum dan kuota. Kuota ditampilkan secara real-time.</p>
           <div class="choice-grid" id="jenjangGrid" role="radiogroup" aria-label="Jenjang pendidikan"></div>
           <div class="field is-invalid-holder" id="jenjangErr" style="margin-top:6px"><span class="field-error" style="display:none">Pilih jenjang pendidikan.</span></div>
 
           <div id="jurusanWrap" hidden style="margin-top:20px">
-            <div class="section-title" style="margin:0 0 12px"><span class="idx">[+] Jurusan khusus SMK</span></div>
+            <h3 class="sub-tanya">Jurusan SMK</h3>
             <div class="choice-grid" id="jurusanGrid" role="radiogroup" aria-label="Jurusan SMK"></div>
             <div class="field-error" id="jurusanErr" style="display:none;margin-top:6px;color:var(--danger)">Pilih jurusan TKJ atau TKR.</div>
           </div>
 
-          <div class="section-title" style="margin-top:24px"><span class="idx">Klasifikasi tempat tinggal</span></div>
+          <h3 class="sub-tanya">Tinggal di mana selama belajar?</h3>
           <div class="choice-grid" role="radiogroup" aria-label="Kategori tempat tinggal">
             <label class="choice">
               <input type="radio" name="kategori" value="MUKIM">
@@ -564,7 +510,7 @@
           <span class="field-error" id="setujuErr" style="display:none;color:var(--danger)">Anda harus menyetujui pernyataan ini.</span>
         </fieldset>
 
-        <div class="wiz-actions" id="wizActions">
+        <div class="wiz-actions aksi-lengket" id="wizActions">
           <button class="btn" type="button" id="btnPrev">← Kembali</button>
           <button class="btn btn-primary" type="button" id="btnNext">Simpan &amp; lanjut ke langkah 02 →</button>
           <button class="btn btn-primary" type="submit" id="btnSubmit" hidden>
@@ -659,6 +605,10 @@
     <section class="view" id="view-sinkron" aria-labelledby="pt-sinkron" hidden><div class="view-inner" id="inner-sinkron"></div></section>
   </main>
 
+  <!-- Navigasi bawah petugas. Hanya tampil di ponsel; di layar lebar sidebar
+       yang dipakai, karena menunya lebih dari empat. -->
+  <nav class="nav-bawah" id="navBawah" aria-label="Menu petugas"></nav>
+
   <!-- ══════════ AKSI TEMPEL (hanya ponsel, hanya beranda) ══════════ -->
   <div class="cta-sticky" id="ctaSticky">
     <button class="btn btn-primary" type="button" onclick="navigateTo('formulir')">
@@ -682,7 +632,7 @@
         <div class="f-eyebrow">Operasional</div>
         <h3>Verifikasi &amp; daftar ulang</h3>
         <div id="footerJadwal"></div>
-        <div class="jadwal-row"><span style="color:#FBD7C2">Ahad &amp; hari besar</span><span class="tutup">TUTUP / LIBUR</span></div>
+        <div class="jadwal-row"><span class="libur">Ahad &amp; hari besar</span><span class="tutup">TUTUP / LIBUR</span></div>
       </div>
       <div class="fcol">
         <div class="f-eyebrow">Direktori dokumen</div>

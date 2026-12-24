@@ -11,6 +11,28 @@ Urutannya **wajib backend dulu**, karena frontend memerlukan URL `/exec` yang ba
 
 ---
 
+## Yang baru di versi 2.2 — tata letak aplikasi
+
+Seluruh tampilan disamakan dengan papan desain: beranda memuat kartu tenggat
+dan sisa kuota dengan tombol utama yang menempel di bawah layar, formulir
+memakai kepala "Langkah N dari 6" dengan bilah bersegmen, layar sukses dan cek
+status memakai linimasa, dan panel petugas memakai navigasi bawah empat tab
+dengan daftar pendaftar berbentuk kartu di ponsel.
+
+Isi yang sebelumnya ada di beranda (rincian jenjang dan persyaratan berkas)
+dipindah ke halaman **Alur Pendaftaran**, bukan dihapus.
+
+Tidak ada langkah pemasangan tambahan — kirim ulang berkas frontend seperti
+biasa (`git add .` -> `git commit` -> `git push`). Berkas backend tidak berubah,
+jadi Apps Script tidak perlu di-deploy ulang.
+
+Satu hal yang perlu diketahui: `sw.js` sudah dinaikkan ke `v2.2.0`. Itulah yang
+membuat pengunjung lama menerima tampilan baru, bukan versi lama dari cache.
+Bila suatu saat Anda mengubah CSS atau JS sendiri, naikkan angka itu lagi.
+
+Seluruh teks sudah diukur kontrasnya terhadap latar yang benar-benar dirender
+dan memenuhi ambang WCAG AA, pada tema terang maupun gelap.
+
 ## Yang baru di versi 2.0
 
 Tiga hal berikut tidak ada di versi sebelumnya. Dua di antaranya perlu

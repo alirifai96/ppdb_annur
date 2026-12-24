@@ -497,6 +497,7 @@
     show($('#panelSidebar'), panel);
     show($('#panelTopbar'), panel);
     $('#main').classList.toggle('panel-main', panel);
+    document.body.classList.toggle('is-petugas', panel);
   }
 
   /* Satu-satunya cara berpindah halaman. Tidak ada reload, tidak ada ?page=. */
@@ -778,6 +779,40 @@
   }
 
   /**
+   * Ringkasan kuota di beranda: satu baris per jenjang.
+   *
+   * Yang ditampilkan adalah angka yang paling sering ditanyakan wali santri.
+   * Ketika sisa kursi tinggal sedikit, baris itu berubah oranye dan menyebut
+   * sisanya secara langsung ("sisa 12") — bukan rasio yang harus dihitung
+   * sendiri, karena justru sisa itulah yang menentukan keputusan mereka.
+   */
+  function renderKuotaRingkas(cfg) {
+    var kotak = $('#berandaKuota');
+    if (!kotak) return;
+    var terisi = (cfg.terisi || {}).jenjang || {};
+    var baris = (cfg.jenjang || []).map(function (j) {
+      var t = Number(terisi[j.kode]) || 0;
+      var kuota = Number(j.kuota) || 0;
+      var pct = kuota > 0 ? Math.min(100, Math.round((t / kuota) * 100)) : 0;
+      var sisa = Math.max(0, kuota - t);
+      var genting = kuota > 0 && (sisa <= 15 || pct >= 85);
+      var jur = (j.jurusan || []).map(function (x) { return x.kode; }).join(' & ');
+      var kanan = kuota > 0
+        ? (genting ? 'sisa ' + sisa : t + ' / ' + kuota)
+        : t + ' terdaftar';
+      return '<div class="kk-baris' + (genting ? ' is-genting' : '') + '">' +
+        '<div class="kk-head">' +
+          '<span class="kk-nama">' + esc(j.kode) +
+            (jur ? ' <span class="kk-jur">· ' + esc(jur) + '</span>' : '') + '</span>' +
+          '<span class="kk-angka mono">' + esc(kanan) + '</span>' +
+        '</div>' +
+        '<div class="kk-track"><span style="width:' + pct + '%"></span></div>' +
+      '</div>';
+    }).join('');
+    kotak.innerHTML = baris || '<p class="muted" style="margin:0;font-size:13px">Belum ada jenjang yang dibuka.</p>';
+  }
+
+  /**
    * Menampilkan sisa hari sampai pendaftaran ditutup.
    *
    * Angkanya datang dari server (cfg.sisaHari), bukan dihitung di sini: jam
@@ -793,12 +828,17 @@
 
     kotak.hidden = false;
     kotak.classList.toggle('is-mendesak', sisa <= 7);
-    setText('#tenggatAngka', String(sisa));
-    setText('#tenggatLabel', sisa === 0 ? 'Hari terakhir' : (sisa === 1 ? 'hari lagi' : 'hari lagi'));
-    setText('#tenggatTanggal', cfg.tanggalTutup
-      ? 'Ditutup ' + tanggalPanjang(cfg.tanggalTutup)
-      : 'Pendaftaran akan ditutup');
-    if (sisa === 0) setText('#tenggatAngka', '!');
+    setText('#tenggatAngka', sisa === 0 ? '!' : String(sisa));
+    setText('#tenggatLabel', sisa === 0 ? 'hari terakhir' : 'hari lagi');
+    // cfg.gelombang adalah teks bebas yang diisi admin dan biasanya sudah
+    // memuat kata "Gelombang", jadi dipakai apa adanya.
+    setText('#tenggatGelombang', String(cfg.gelombang || '').trim() || 'Pendaftaran berjalan');
+    var tg = $('#tenggatTanggal');
+    if (tg) {
+      tg.innerHTML = cfg.tanggalTutup
+        ? 'Ditutup <strong>' + esc(tanggalPanjang(cfg.tanggalTutup)) + '</strong> pukul 23.59 WIB'
+        : 'Pendaftaran akan ditutup';
+    }
   }
 
   var BULAN_ID = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
@@ -813,7 +853,7 @@
   function renderPublicShell(cfg) {
     S.cfg = cfg;
     var buka = !!cfg.pendaftaranBuka;
-    setText('#statusPendaftaran', (buka ? 'Pendaftaran dibuka' : 'Pendaftaran ditutup') + ' · T.A. ' + cfg.tahunAjaran);
+    setText('#statusPendaftaran', (buka ? 'Tahun ajaran ' : 'Ditutup · T.A. ') + cfg.tahunAjaran);
     $('#statusPendaftaran').classList.toggle('is-closed', !buka);
     setText('#headerStatus', buka ? 'STATUS: ONLINE' : 'STATUS: TUTUP');
     setText('#panelTA', cfg.tahunAjaran);
@@ -830,10 +870,11 @@
     setText('#annText', buka
       ? 'Penerimaan Santri & Siswa Baru T.A. ' + cfg.tahunAjaran + ' Telah Dibuka'
       : 'Pendaftaran T.A. ' + cfg.tahunAjaran + ' Sudah Ditutup');
-    setText('#hcTahun', cfg.tahunAjaran);
-    setText('#hcKuota', (cfg.jenjang || []).reduce(function (n, j) { return n + (Number(j.kuota) || 0); }, 0));
     var wa = normWa(cfg.waHotline);
-    $('#btnWaHotline').href = wa ? 'https://wa.me/62' + wa : '#';
+    if ($('#btnWaHotline')) $('#btnWaHotline').href = wa ? 'https://wa.me/62' + wa : '#';
+    var hot = $('#berandaHotline');
+    if (hot && cfg.telp) { hot.textContent = cfg.telp; hot.href = 'tel:' + String(cfg.telp).replace(/[^\d+]/g, ''); }
+    renderKuotaRingkas(cfg);
     renderBeranda(cfg);
   }
 
@@ -845,12 +886,18 @@
     $('#jenjangGrid').innerHTML = (cfg.jenjang || []).map(function (j) {
       var t = terisi.jenjang[j.kode] || 0;
       var penuh = j.kuota > 0 && t >= j.kuota;
-      var sub = penuh ? 'Kuota penuh' : (j.kuota > 0 ? 'Sisa ' + (j.kuota - t) + ' kursi' : 'Tanpa batas kuota');
-      return '<label class="choice"><input type="radio" name="jenjang" value="' + esc(j.kode) + '"' + (penuh ? ' disabled' : '') + '>' +
-        '<span class="c-tag">' + esc(j.kode) + '</span>' +
-        '<span class="c-code">' + esc((j.jurusan || []).length ? 'Ada jurusan' : 'Tanpa jurusan') + '</span>' +
-        '<span class="c-title">' + esc(j.nama) + '</span>' +
-        '<span class="c-sub">' + esc(sub) + '</span></label>';
+      var sisa = Math.max(0, (j.kuota || 0) - t);
+      // Sisa kursi ditaruh di kanan sebagai angka, bukan dilebur ke dalam
+      // kalimat: itu yang dibandingkan wali santri antar jenjang.
+      var kanan = penuh ? 'penuh' : (j.kuota > 0 ? 'sisa ' + sisa : 'tanpa batas');
+      var genting = !penuh && j.kuota > 0 && sisa <= 15;
+      return '<label class="choice c-baris' + (penuh ? ' is-penuh' : '') + '">' +
+        '<input type="radio" name="jenjang" value="' + esc(j.kode) + '"' + (penuh ? ' disabled' : '') + '>' +
+        '<span class="c-utama">' +
+          '<span class="c-title">' + esc(j.nama) + '</span>' +
+          '<span class="c-sub">' + esc(j.deskripsi || ((j.jurusan || []).map(function (x) { return x.kode; }).join(' & ') || 'Program reguler')) + '</span>' +
+        '</span>' +
+        '<span class="c-kanan mono' + (genting || penuh ? ' is-genting' : '') + '">' + esc(kanan) + '</span></label>';
     }).join('');
     var jur = [];
     (cfg.jenjang || []).forEach(function (j) {
@@ -858,9 +905,10 @@
         var t2 = terisi.jurusan[j.kode + '|' + x.kode] || 0;
         var penuh2 = x.kuota > 0 && t2 >= x.kuota;
         var sub2 = penuh2 ? 'Kuota penuh' : (x.kuota > 0 ? 'Sisa ' + (x.kuota - t2) + ' kursi' : 'Tanpa batas kuota');
-        jur.push('<label class="choice"><input type="radio" name="jurusan" value="' + esc(x.kode) + '"' + (penuh2 ? ' disabled' : '') + '>' +
-          '<span class="c-tag">' + esc(x.kode) + '</span><span class="c-code">' + esc(j.kode) + '</span>' +
-          '<span class="c-title">' + esc(x.nama) + '</span><span class="c-sub">' + esc(sub2) + '</span></label>');
+        jur.push('<label class="choice c-jurusan' + (penuh2 ? ' is-penuh' : '') + '">' +
+          '<input type="radio" name="jurusan" value="' + esc(x.kode) + '"' + (penuh2 ? ' disabled' : '') + '>' +
+          '<span class="c-title">' + esc(x.kode) + '</span>' +
+          '<span class="c-sub">' + esc(sub2) + '</span></label>');
       });
     });
     $('#jurusanGrid').innerHTML = jur.join('');
@@ -892,27 +940,57 @@
     var tutup = !S.cfg.pendaftaranBuka;
     box.hidden = !tutup;
     box.innerHTML = tutup ? '<span class="eyebrow">Pendaftaran ditutup</span>' + esc(S.cfg.pesanTutup || 'Pendaftaran sedang ditutup.') : '';
-    $('#btnNext').disabled = tutup;
+    // btnNext tidak disetel di sini: keadaannya milik perbaruiTombolLanjut(),
+    // yang juga memperhitungkan berkas yang belum lengkap. Dua tempat yang
+    // menulis properti yang sama membuat yang terakhir berjalan menang.
     $('#btnSubmit').disabled = tutup;
+    perbaruiTombolLanjut();
   }
 
   /* ---------- Wizard 6 langkah ---------- */
+  /**
+   * Bilah langkah bersegmen: satu ruas per langkah.
+   *
+   * Nama langkah pindah ke kepala layar ("Langkah 2 dari 6 · Biodata") karena
+   * enam label tidak pernah muat terbaca pada layar 360px. Ruas yang sudah
+   * dilewati tetap bisa diklik untuk kembali memeriksa isian.
+   */
   function renderStepper() {
-    var tiles = WIZ_LABELS.map(function (l, i) {
+    var seg = WIZ_LABELS.map(function (l, i) {
       var n = i + 1;
-      var cls = n === S.step ? 'is-active' : (n < S.step ? 'is-done' : '');
-      return '<button type="button" class="s ' + cls + '" data-wiz="' + n + '"' +
+      var lewat = n <= S.step;
+      var bisa = n <= (S.maxStep || 1);
+      return '<button type="button" class="seg' + (lewat ? ' is-lewat' : '') + '"' +
+        ' data-wiz="' + n + '"' + (bisa ? '' : ' disabled') +
         (n === S.step ? ' aria-current="step"' : '') +
-        ' aria-label="Langkah ' + n + ': ' + esc(l) + '">' +
-        '<span class="n">' + String(n).padStart(2, '0') + '</span>' +
-        '<span class="t">' + esc(l) + '</span></button>';
+        ' aria-label="Langkah ' + n + ': ' + esc(l) + '"></button>';
     }).join('');
-    // Baris penunjuk ini yang dibaca di ponsel, karena label tiap kotak
-    // terlalu sempit untuk terbaca pada layar 360px.
-    $('#wizStepper').innerHTML =
-      '<p class="wiz-kini"><strong>Langkah ' + S.step + ' dari 6</strong>' +
-      '<span>' + esc(WIZ_LABELS[S.step - 1]) + '</span></p>' +
-      '<div class="wiz-tiles">' + tiles + '</div>';
+    $('#wizStepper').innerHTML = seg;
+    setText('#formLangkahSub', 'Langkah ' + S.step + ' dari 6 · ' + WIZ_LABELS[S.step - 1]);
+  }
+
+  /* Label tombol menyebut apa yang ada di langkah berikutnya, bukan nomornya */
+  var LABEL_LANJUT = ['Lanjut ke biodata', 'Lanjut ke data wali', 'Lanjut ke asal sekolah', 'Lanjut ke berkas', 'Lanjut ke pemeriksaan'];
+
+  /**
+   * Menyesuaikan tombol lanjut dengan keadaan langkah berkas.
+   *
+   * Ketika berkas wajib belum lengkap, tombol tidak sekadar dimatikan: ia
+   * menyebut berkas mana yang kurang. Tombol mati tanpa penjelasan adalah
+   * jalan buntu — wali santri tidak tahu apa yang harus diperbaiki.
+   */
+  function perbaruiTombolLanjut() {
+    var b = $('#btnNext');
+    if (!b) return;
+    var tutup = !!(S.cfg && !S.cfg.pendaftaranBuka);
+    if (tutup) { b.disabled = true; return; }
+    if (S.step !== 5) { b.disabled = false; return; }
+    var NAMA = { KK: 'Kartu Keluarga', KTP: 'KTP orang tua', SKL: 'ijazah atau SKL' };
+    var kurang = ['KK', 'KTP', 'SKL'].filter(function (k) { return !S.berkas[k]; });
+    b.disabled = kurang.length > 0;
+    b.innerHTML = kurang.length
+      ? 'Lengkapi ' + esc(NAMA[kurang[0]]) + ' dulu'
+      : 'Lanjut ke pemeriksaan <i class="bi bi-arrow-right" aria-hidden="true"></i>';
   }
 
   function wizGoto(n) {
@@ -928,10 +1006,10 @@
     show($('#btnNext'), S.step < 6);
     show($('#btnSubmit'), S.step === 6);
     if (S.step < 6) {
-      $('#btnNext').innerHTML =
-        '<span class="l-panjang">Simpan &amp; lanjut ke langkah ' + String(S.step + 1).padStart(2, '0') + '</span>' +
-        '<span class="l-pendek">Lanjut</span> <i class="bi bi-arrow-right" aria-hidden="true"></i>';
+      $('#btnNext').innerHTML = esc(LABEL_LANJUT[S.step - 1] || 'Lanjut') +
+        ' <i class="bi bi-arrow-right" aria-hidden="true"></i>';
     }
+    perbaruiTombolLanjut();
     if (S.step === 6) renderReview();
     if (S.cfg) renderClosedState();
     var h = $('#formDaftar .wiz-step[data-step="' + S.step + '"] h2');
@@ -1031,9 +1109,10 @@
   }
 
   /* ---------- Draf (localStorage, tanpa berkas) ---------- */
-  var saveDraftSoon = debounce(function () {
+  function simpanDrafSekarang() {
     try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ v: collectForm(), step: S.step })); } catch (e) { /* abaikan */ }
-  }, 350);
+  }
+  var saveDraftSoon = debounce(simpanDrafSekarang, 350);
   function clearDraft() {
     try { localStorage.removeItem(DRAFT_KEY); } catch (e) { /* abaikan */ }
     show($('#draftNotice'), false);
@@ -1142,6 +1221,13 @@
     var st = $('#u' + kode);
     box.classList.toggle('is-done', !!info);
     box.classList.remove('is-miss');
+    // Kotak wajib pertama yang belum terisi ditandai sebagai yang sedang
+    // dikerjakan, supaya mata langsung jatuh ke satu tempat — bukan ke tiga
+    // kotak merah sekaligus.
+    var kurang = ['KK', 'KTP', 'SKL'].filter(function (k) { return !S.berkas[k]; });
+    $$('#formDaftar .upload-box').forEach(function (b) {
+      b.classList.toggle('is-kini', b.getAttribute('data-berkas') === kurang[0]);
+    });
     if (info) {
       chip.className = 'chip ok';
       chip.textContent = 'TERSIMPAN';
@@ -1159,8 +1245,9 @@
     } else {
       chip.className = 'chip opt';
       chip.textContent = 'OPSIONAL';
-      st.textContent = 'JPG atau PNG · latar biru disarankan';
+      st.textContent = 'Boleh menyusul saat daftar ulang';
     }
+    perbaruiTombolLanjut();
   }
   /**
    * Menampilkan tombol "Ambil foto" hanya di perangkat yang memang berkamera
@@ -1259,27 +1346,42 @@
     var d = S.lastResult;
     if (!d) return;
     var jen = (S.cfg.jenjang || []).filter(function (j) { return j.kode === d.jenjang; })[0];
+    // Kepala hijau memastikan wali santri tahu kirimannya sampai, sebelum
+    // membaca apa pun. Nomor registrasi diletakkan tepat di bawahnya karena
+    // itulah satu-satunya hal yang wajib mereka simpan.
     $('#inner-sukses').innerHTML =
-      '<p class="eyebrow">Pendaftaran diterima sistem</p>' +
-      '<h1 id="h-sukses" tabindex="-1">Pendaftaran berhasil dikirim</h1>' +
-      '<p class="muted" style="margin:8px 0 18px;max-width:64ch">Simpan nomor registrasi berikut. Unduh bukti PDF dan bawa ke sekretariat bersama berkas fisik asli saat daftar ulang.</p>' +
-      '<article class="dossier">' +
-      '<span class="d-tag">Nomor registrasi</span>' +
-      '<div class="mono" style="font-size:1.5rem;font-weight:700;margin:6px 0 10px;word-break:break-all">' + esc(d.noReg) + '</div>' +
-      '<div class="d-name">' + esc(d.namaSantri) + '</div>' +
-      '<p class="small muted" style="margin:6px 0 12px">' + esc(jen ? jen.nama : d.jenjang) + ' · status ' + statusBadge(d.status) + '</p>' +
-      '<div class="progress-track">' +
-      '<div class="st is-done"><div class="k">Langkah 1</div><div class="v">Formulir</div></div>' +
-      '<div class="st is-done"><div class="k">Langkah 2</div><div class="v">Berkas</div></div>' +
-      '<div class="st is-proses"><div class="k">Langkah 3</div><div class="v">Verifikasi</div></div>' +
-      '<div class="st is-menunggu"><div class="k">Langkah 4</div><div class="v">Daftar ulang</div></div>' +
-      '</div></article>' +
-      '<div class="btn-row" style="margin-top:18px">' +
-      '<button class="btn btn-primary" type="button" data-action="sukses-unduh"><i class="bi bi-download" aria-hidden="true"></i> Unduh bukti PDF</button>' +
-      '<button class="btn" type="button" data-action="sukses-preview"><i class="bi bi-eye" aria-hidden="true"></i> Pratinjau</button>' +
-      (d.waLink ? '<a class="btn" href="' + esc(d.waLink) + '" target="_blank" rel="noopener"><i class="bi bi-whatsapp" aria-hidden="true"></i> Gabung grup WhatsApp</a>' : '') +
-      '<button class="btn" type="button" data-action="sukses-cek">Cek status</button>' +
-      '<button class="btn btn-sm" type="button" onclick="navigateTo(\'beranda\')">Kembali ke beranda</button>' +
+      '<div class="sukses-kepala">' +
+        '<span class="sk-ikon" aria-hidden="true"><i class="bi bi-check-lg"></i></span>' +
+        '<h1 id="h-sukses" tabindex="-1">Pendaftaran terkirim</h1>' +
+        '<p>Berkas ' + esc(d.namaSantri) + ' sudah kami terima.</p>' +
+      '</div>' +
+      '<div class="card sukses-noreg">' +
+        '<div class="sn-label">Nomor registrasi</div>' +
+        '<div class="sn-baris">' +
+          '<span class="sn-kode mono">' + esc(d.noReg) + '</span>' +
+          '<button class="btn btn-sm" type="button" data-action="salin-noreg" data-no="' + esc(d.noReg) + '" aria-label="Salin nomor registrasi">' +
+            '<i class="bi bi-copy" aria-hidden="true"></i></button>' +
+        '</div>' +
+        '<p class="sn-ingat"><i class="bi bi-exclamation-circle" aria-hidden="true"></i> ' +
+          'Simpan nomor ini. Dipakai bersama NIK untuk mengecek status pendaftaran.</p>' +
+      '</div>' +
+      '<div class="stack" style="margin-top:12px">' +
+        '<button class="btn btn-primary btn-block" type="button" data-action="sukses-unduh"><i class="bi bi-download" aria-hidden="true"></i> Unduh bukti pendaftaran</button>' +
+        (d.waLink ? '<a class="btn btn-block" href="' + esc(d.waLink) + '" target="_blank" rel="noopener"><i class="bi bi-whatsapp" aria-hidden="true"></i> Gabung grup WhatsApp ' + esc(d.jenjang) + '</a>' : '') +
+      '</div>' +
+      '<div class="card sukses-lanjut">' +
+        '<h3>Selanjutnya</h3>' +
+        '<ol class="linimasa">' +
+          '<li class="is-selesai"><span class="lm-tanda" aria-hidden="true"><i class="bi bi-check"></i></span>' +
+            '<div><strong>Formulir terkirim</strong><span>' + esc(fmtTgl(new Date().toISOString())) + '</span></div></li>' +
+          '<li class="is-proses"><span class="lm-tanda" aria-hidden="true"></span>' +
+            '<div><strong>Berkas diperiksa panitia</strong><span>Biasanya 1&ndash;3 hari kerja. Kabarnya lewat WhatsApp.</span></div></li>' +
+          '<li><span class="lm-tanda" aria-hidden="true"></span>' +
+            '<div><strong>Daftar ulang di sekretariat</strong><span>Membawa berkas asli dan pembayaran.</span></div></li>' +
+        '</ol>' +
+      '</div>' +
+      '<div class="aksi-lengket">' +
+        '<button class="btn" type="button" data-action="sukses-cek">Cek status pendaftaran</button>' +
       '</div>';
     var h = $('#h-sukses');
     if (h) h.focus({ preventScroll: true });
@@ -1289,23 +1391,82 @@
   var PROGRESS_CLASS = { selesai: 'is-done', proses: 'is-proses', menunggu: 'is-menunggu' };
   var PROGRESS_TEXT = { selesai: 'Selesai', proses: 'Proses', menunggu: 'Menunggu' };
   function renderCekHasil(d) {
+    var KELAS_LM = { selesai: 'is-selesai', proses: 'is-proses', menunggu: '' };
     var progress = (d.progress || []).map(function (p) {
-      return '<div class="st ' + (PROGRESS_CLASS[p.state] || '') + '"><div class="k">' + esc(p.label) + '</div>' +
-        '<div class="v">' + esc(PROGRESS_TEXT[p.state] || '') + '</div></div>';
+      return '<li class="' + (KELAS_LM[p.state] || '') + '">' +
+        '<span class="lm-tanda" aria-hidden="true">' + (p.state === 'selesai' ? '<i class="bi bi-check"></i>' : '') + '</span>' +
+        '<div><strong>' + esc(p.label) + '</strong>' +
+        '<span>' + esc(PROGRESS_TEXT[p.state] || '') + '</span></div></li>';
     }).join('');
+    var cfg = S.cfg || {};
+    var jadwal = (cfg.jadwalValidasi || []).map(function (j) {
+      return esc(j.hari) + ' ' + esc(j.jam);
+    }).join(' &middot; ');
     $('#cekHasil').innerHTML =
-      '<article class="dossier" aria-live="polite">' +
-      '<span class="d-tag">Hasil pelacakan</span>' +
-      '<div class="d-name">' + esc(d.nama) + '</div>' +
-      '<p class="mono small muted" style="margin:6px 0 10px">' + esc(d.noReg) + ' · ' + esc(d.jenjang) + (d.jurusan ? ' · ' + esc(d.jurusan) : '') + ' · ' + esc(d.kategori) + '</p>' +
-      '<div>' + statusBadge(d.status) + '</div>' +
-      '<div class="progress-track">' + progress + '</div>' +
-      (d.catatan ? '<div class="note-box"><span class="eyebrow">Catatan panitia</span>' + esc(d.catatan) + '</div>' : '') +
-      '<p class="small muted" style="margin-top:12px">Diperiksa: ' + esc(d.tanggalVerifikasi ? fmtTgl(d.tanggalVerifikasi) : 'belum') + '</p>' +
-      '<div class="btn-row" style="margin-top:14px">' +
-      '<button class="btn btn-primary" type="button" data-action="cek-unduh"><i class="bi bi-download" aria-hidden="true"></i> Unduh bukti PDF</button>' +
-      '</div></article>';
+      '<article class="cek-kartu" aria-live="polite">' +
+        '<div class="ck-kepala">' +
+          statusBadge(d.status) +
+          '<div class="ck-nama">' + esc(d.nama) + '</div>' +
+          '<div class="ck-meta">' + esc(d.jenjang) + (d.jurusan ? ' · ' + esc(d.jurusan) : '') + ' · ' + esc(d.kategori) + '</div>' +
+        '</div>' +
+        tindakanCek(d, cfg, jadwal) +
+        '<ol class="linimasa ck-linimasa">' + progress + '</ol>' +
+      '</article>' +
+      '<button class="btn btn-block" type="button" data-action="cek-unduh" style="margin-top:12px">' +
+        '<i class="bi bi-download" aria-hidden="true"></i> Unduh bukti terbaru</button>' +
+      '<p class="small muted" style="margin-top:10px">Status belum berubah? Berkas diperiksa 1&ndash;3 hari kerja.</p>' +
+      kartuBantuan(cfg, jadwal);
     S.cekCtx = { noReg: d.noReg, nama: d.nama };
+  }
+
+  /**
+   * Blok "yang perlu Anda lakukan".
+   *
+   * Status saja tidak memberi tahu wali santri apa langkah berikutnya. Yang
+   * ditulis di sini adalah tindakan konkret beserta tempat dan jadwalnya —
+   * dan ketika memang tidak ada yang perlu dilakukan, dikatakan begitu.
+   */
+  function tindakanCek(d, cfg, jadwal) {
+    var judul, isi;
+    if (d.status === 'Diterima') {
+      judul = 'Daftar ulang di sekretariat';
+      isi = 'Bawa berkas asli (KK, ijazah atau SKL) dan biaya daftar ulang.';
+    } else if (d.status === 'Daftar Ulang') {
+      judul = 'Daftar ulang sudah tercatat';
+      isi = 'Tidak ada yang perlu Anda lakukan lagi. Tunggu pengumuman penempatan kelas.';
+    } else if (d.status === 'Ditolak') {
+      judul = 'Pendaftaran tidak dapat dilanjutkan';
+      isi = d.catatan ? esc(d.catatan) : 'Hubungi sekretariat untuk penjelasan dan kemungkinan perbaikan berkas.';
+    } else {
+      judul = 'Belum ada yang perlu dilakukan';
+      isi = 'Berkas Anda sedang menunggu diperiksa panitia. Kabarnya dikirim lewat WhatsApp.';
+    }
+    var perlu = d.status === 'Diterima' || d.status === 'Ditolak';
+    return '<div class="ck-tindakan' + (perlu ? ' is-perlu' : '') + '">' +
+      '<div class="ck-t-label">' + (perlu ? 'Yang perlu Anda lakukan' : 'Keadaan saat ini') + '</div>' +
+      '<h3>' + esc(judul) + '</h3>' +
+      '<p>' + isi + '</p>' +
+      (perlu && (cfg.alamat || jadwal)
+        ? '<p class="ck-t-alamat">' + (cfg.alamat ? esc(cfg.alamat) + '<br>' : '') + (jadwal || '') + '</p>'
+        : '') +
+      (d.catatan && d.status !== 'Ditolak'
+        ? '<p class="ck-t-catatan"><strong>Catatan panitia:</strong> ' + esc(d.catatan) + '</p>' : '') +
+      '</div>';
+  }
+
+  /** Kartu bantuan: dua cara menghubungi sekretariat, bukan sekadar nomor. */
+  function kartuBantuan(cfg, jadwal) {
+    var wa = normWa(cfg.waHotline);
+    var telp = String(cfg.telp || '').replace(/[^\d+]/g, '');
+    if (!wa && !telp) return '';
+    return '<div class="card kartu-bantuan">' +
+      '<h3>Ada yang perlu ditanyakan?</h3>' +
+      '<p>Sekretariat PPDB' + (jadwal ? ', ' + jadwal : '') + '.</p>' +
+      '<div class="kb-tombol">' +
+        (wa ? '<a class="btn btn-primary" href="https://wa.me/62' + esc(wa) + '" target="_blank" rel="noopener">' +
+          '<i class="bi bi-whatsapp" aria-hidden="true"></i> WhatsApp</a>' : '') +
+        (telp ? '<a class="btn" href="tel:' + esc(telp) + '"><i class="bi bi-telephone" aria-hidden="true"></i> Telepon</a>' : '') +
+      '</div></div>';
   }
   function cekSubmit(e) {
     e.preventDefault();
@@ -1397,6 +1558,17 @@
       if (!b) return;
       var n = Number(b.getAttribute('data-wiz'));
       if (n <= (S.maxStep || 1)) wizGoto(n);
+    });
+    // Tombol "Simpan" di kepala layar: menyimpan draf sekarang juga dan
+    // memberi tahu bahwa isian aman. Dipisahkan dari tombol hapus draf,
+    // karena dua aksi yang berlawanan tidak boleh berbagi satu penangan.
+    $('#btnSimpanDraf').addEventListener('click', function () {
+      simpanDrafSekarang();
+      toast('Isian tersimpan di perangkat ini.', 'ok');
+    });
+    // Panah kembali: mundur satu langkah, atau keluar dari formulir di langkah 1
+    $('#btnFormBalik').addEventListener('click', function () {
+      if (S.step > 1) wizGoto(S.step - 1); else navigateTo('beranda');
     });
     $('#btnResetDraft').addEventListener('click', function () {
       confirmDialog('Hapus draf?', 'Semua isian yang tersimpan di perangkat ini akan dihapus. Berkas yang sudah diunggah juga dibatalkan.', { danger: true, label: 'Hapus draf' })
@@ -1500,6 +1672,64 @@
     }).join('');
     setText('#panelWho', S.user.nama);
     setText('#panelRole', S.user.peran + ' · ' + S.user.username);
+    renderNavBawah(pending);
+  }
+
+  /**
+   * Navigasi bawah untuk petugas di ponsel.
+   *
+   * Hanya empat tab: lebih dari itu, sasaran sentuhnya menyempit di bawah
+   * ambang yang nyaman. Menu selebihnya tetap dapat dicapai lewat sidebar
+   * yang dibuka dari tombol di kepala panel.
+   */
+  function renderNavBawah(pending) {
+    var nav = $('#navBawah');
+    if (!nav || !S.user) { if (nav) nav.innerHTML = ''; return; }
+    var menu = PANEL_MENU.filter(function (m) { return m.peran.indexOf(S.user.peran) !== -1; }).slice(0, 4);
+    nav.innerHTML = menu.map(function (m) {
+      var lencana = (m.id === 'verifikasi' && pending)
+        ? '<span class="nb-lencana">' + pending + '</span>' : '';
+      var label = m.label.split(' ')[0];
+      return '<a href="#/' + m.id + '" data-action="go" data-view="' + m.id + '"' +
+        (S.current === m.id ? ' aria-current="page"' : '') + '>' +
+        '<i class="bi ' + m.icon + '" aria-hidden="true"></i>' + lencana +
+        '<span>' + esc(label) + '</span></a>';
+    }).join('');
+  }
+
+  /**
+   * Kartu antrean di puncak dashboard.
+   *
+   * Pertanyaan pertama panitia tiap pagi bukan "berapa totalnya", melainkan
+   * "berapa yang menunggu saya". Jumlah yang sudah lebih dari tiga hari
+   * dihitung dari data yang sudah ada di perangkat; bila daftar itu belum
+   * dimuat, barisnya tidak ditampilkan daripada menebak angkanya.
+   */
+  function kartuAntrean(menunggu) {
+    menunggu = Number(menunggu) || 0;
+    if (!menunggu) {
+      return '<div class="kartu-antrean is-kosong"><div class="ka-isi">' +
+        '<div class="ka-label">Antrean bersih</div>' +
+        '<div class="ka-sub">Tidak ada berkas yang menunggu diperiksa.</div>' +
+        '</div></div>';
+    }
+    var rows = (S.cache.data && S.cache.data.rows) || [];
+    var lama = 0, adaData = rows.length > 0;
+    if (adaData) {
+      var batas = Date.now() - 3 * 86400000;
+      rows.forEach(function (r) {
+        if (r.status !== 'Menunggu') return;
+        var t = Date.parse(r.tanggalDaftar);
+        if (!isNaN(t) && t < batas) lama++;
+      });
+    }
+    return '<a class="kartu-antrean" href="#/verifikasi" data-action="go" data-view="verifikasi">' +
+      '<div class="ka-isi">' +
+        '<div class="ka-label">Menunggu diperiksa</div>' +
+        '<div class="ka-angka"><span class="mono">' + menunggu + '</span> pendaftar</div>' +
+        (adaData && lama ? '<div class="ka-sub">' + lama + ' di antaranya sudah lebih dari 3 hari</div>' : '') +
+      '</div>' +
+      '<i class="bi bi-chevron-right" aria-hidden="true"></i></a>';
   }
 
   /* ---------- Dashboard ---------- */
@@ -1554,6 +1784,7 @@
       }).join('');
     var insights = (d.insights || []).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('');
     box.innerHTML =
+      kartuAntrean(ps.Menunggu) +
       '<div class="page-head" style="margin-bottom:16px"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-end">' +
       '<div><span class="eyebrow">Ringkasan · T.A. ' + esc(d.tahunAjaran) + ' · diperbarui ' + esc(fmtTgl(d.diperbarui)) + '</span>' +
       '<h1>Dashboard PPDB</h1></div>' +
@@ -1642,6 +1873,7 @@
       '<p class="muted small">NIK di tabel ditampilkan sebagian. Buka detail untuk data lengkap.</p></div>' +
       '<div class="toolbar" role="search">' +
       '<input class="input" type="search" data-role="cari" aria-label="Cari pendaftar" placeholder="Cari nama, NIK, nomor registrasi, atau asal sekolah" value="' + esc(f.q) + '">' +
+      '<div class="saringan">' +
       '<select class="select" data-role="f-jenjang" aria-label="Filter jenjang"><option value="">Semua jenjang</option>' + jen + '</select>' +
       '<select class="select" data-role="f-status" aria-label="Filter status"><option value="">Semua status</option>' + st + '</select>' +
       '<select class="select" data-role="f-kategori" aria-label="Filter kategori">' +
@@ -1656,6 +1888,7 @@
         return '<option value="' + u.kode + '"' + (f.urut === u.kode ? ' selected' : '') + '>' + esc(u.label) + '</option>';
       }).join('') +
       '</select>' +
+      '</div>' +
       '</div>' +
       '<div class="batch-bar" id="batchBar" hidden>' +
       '<span id="batchCount" class="mono small">0 dipilih</span>' +
@@ -1727,6 +1960,20 @@
     var tRows = (S.cache.data && S.cache.data.rows) || [];
     setText('#dataTotal', tRows.length + ' pendaftar');
 
+    // Di ponsel baris tabel digambar sebagai kartu tersendiri. Mengubah tabel
+    // menjadi kartu lewat CSS saja menghasilkan deretan label-nilai yang
+    // memaksa nama santri terjepit di kolom sempit — padahal nama itulah yang
+    // dicari mata lebih dulu.
+    if (layarSempit()) {
+      body.innerHTML = slice.length
+        ? slice.map(function (r) { return kartuPendaftar(r, canBatch); }).join('')
+        : '<tr><td><div class="empty"><i class="bi bi-inbox" aria-hidden="true"></i><p>Tidak ada data yang sesuai filter.</p></div></td></tr>';
+      selarasPilihSemua(slice);
+      renderPager(all.length, pages, start, slice.length);
+      updateBatchBar();
+      return;
+    }
+
     body.innerHTML = slice.length ? slice.map(function (r) {
       var checked = S.sel[r.noReg] ? ' checked' : '';
       return '<tr>' +
@@ -1747,14 +1994,60 @@
         (canBatch ? 'Periksa' : 'Lihat') + '</button></td></tr>';
     }).join('') : '<tr><td colspan="8"><div class="empty"><i class="bi bi-inbox" aria-hidden="true"></i><p>Tidak ada data yang sesuai filter.</p></div></td></tr>';
 
-    var all2 = $('[data-role="sel-all"]');
-    if (all2) {
-      var n = slice.filter(function (r) { return S.sel[r.noReg]; }).length;
-      all2.checked = slice.length > 0 && n === slice.length;
-      all2.indeterminate = n > 0 && n < slice.length;
-    }
+    selarasPilihSemua(slice);
     renderPager(all.length, pages, start, slice.length);
     updateBatchBar();
+  }
+
+  function selarasPilihSemua(slice) {
+    var all2 = $('[data-role="sel-all"]');
+    if (!all2) return;
+    var n = slice.filter(function (r) { return S.sel[r.noReg]; }).length;
+    all2.checked = slice.length > 0 && n === slice.length;
+    all2.indeterminate = n > 0 && n < slice.length;
+  }
+
+  function layarSempit() {
+    try { return window.matchMedia && window.matchMedia('(max-width: 767px)').matches; }
+    catch (e) { return false; }
+  }
+
+  /** Berapa lama pendaftar ini menunggu, dalam kata yang langsung terbaca. */
+  function lamaMenunggu(iso) {
+    var t = Date.parse(iso);
+    if (isNaN(t)) return { teks: '', lama: false };
+    var jam = Math.floor((Date.now() - t) / 3600000);
+    if (jam < 1) return { teks: 'baru saja', lama: false };
+    if (jam < 24) return { teks: jam + ' jam', lama: false };
+    var hari = Math.floor(jam / 24);
+    return { teks: hari + ' hari', lama: hari >= 3 };
+  }
+
+  /**
+   * Satu pendaftar sebagai kartu: nama dan status dulu, lalu nomor registrasi,
+   * lalu jenjang, kategori, dan lama menunggu. Lama menunggu berubah oranye
+   * setelah tiga hari — itu ambang yang dipakai panitia untuk mendahulukan.
+   */
+  function kartuPendaftar(r, canBatch) {
+    var dipilih = !!S.sel[r.noReg];
+    var tunggu = r.status === 'Menunggu' ? lamaMenunggu(r.tanggalDaftar) : { teks: fmtTgl(r.tanggalDaftar), lama: false };
+    return '<tr class="kartu-pendaftar' + (dipilih ? ' is-dipilih' : '') + '">' +
+      '<td>' +
+        '<div class="kp-atas">' +
+          '<input type="checkbox" data-role="sel-row" value="' + esc(r.noReg) + '"' + (dipilih ? ' checked' : '') +
+            (canBatch ? '' : ' disabled') + ' aria-label="Pilih ' + esc(r.nama) + '">' +
+          '<button class="kp-nama" type="button" data-action="open-detail" data-no="' + esc(r.noReg) + '">' +
+            esc(r.nama) + '</button>' +
+          statusBadge(r.status) +
+        '</div>' +
+        '<div class="kp-reg mono">' + esc(r.noReg) + '</div>' +
+        '<div class="kp-bawah">' +
+          '<span class="tag-jenjang ' + tagJenjang(r.jenjang) + '">' + esc(r.jenjang) +
+            (r.jurusan ? ' · ' + esc(r.jurusan) : '') + '</span>' +
+          '<span class="kp-kat">' + esc(r.kategori) + '</span>' +
+          '<span class="kp-tunggu' + (tunggu.lama ? ' is-lama' : '') + '">' + esc(tunggu.teks) + '</span>' +
+        '</div>' +
+      '</td></tr>';
   }
 
   function updateBatchBar() {
@@ -2384,6 +2677,11 @@
     'go': function (el) {
       S.detailNoReg = null; S.detail = null;
       navigateTo(el.getAttribute('data-view'));
+    },
+    'salin-noreg': function (el) {
+      var no = el.getAttribute('data-no');
+      copyText(no).then(function () { toast('Nomor registrasi disalin.', 'ok'); })
+        .catch(function () { toast('Nomor registrasi: ' + no, 'info'); });
     },
     'daftar-jenjang': function (el) {
       S.preJenjang = el.getAttribute('data-jenjang');
