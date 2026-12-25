@@ -11,6 +11,31 @@ Urutannya **wajib backend dulu**, karena frontend memerlukan URL `/exec` yang ba
 
 ---
 
+## Yang baru di versi 3.0.2 — daftar wilayah pindah ke database PPDB
+
+Daftar wilayah tidak lagi dibaca dari berkas `REF_Wilayah` di Google Drive,
+melainkan dari tab-tab di dalam **spreadsheet database PPDB sendiri**.
+
+Mencari berkas lain di Drive punya banyak cara untuk gagal, dan semuanya
+sunyi: berkas dipindah, namanya berubah, ada dua yang bernama sama, akun
+yang menjalankan tidak punya akses baca, atau ID-nya terisi salah.
+Spreadsheet database PPDB sudah pasti terbuka — seluruh aplikasi ini tidak
+akan jalan tanpanya.
+
+Di proyek Apps Script PPDB:
+
+1. **Hapus `WilayahBukuInduk.gs` dan `CekWilayahBukuInduk.gs`.** Berkas lama
+   dan `WilayahPPDB.gs` sama-sama mendefinisikan `daftarWilayah()`; bila
+   keduanya ada, Apps Script memakai salah satunya tanpa memberi tahu.
+2. Tempel **`WilayahPPDB.gs`**, jalankan **`setupWilayah()`** sekali.
+3. Isi tab kabupaten/kecamatan/desa — lewat "Salin ke" dari `REF_Wilayah`,
+   atau `imporWilayah('ID_SUMBER')`.
+4. Jalankan **`ujiWilayah()`**, lalu deploy versi baru.
+
+Langkah lengkapnya ada di `BACA-DULU.md` pada paket lengkap.
+
+---
+
 ## Yang baru di versi 3.0 — konsep aplikasi ponsel
 
 Tampilan diubah menjadi aplikasi ponsel, bukan situs yang dikecilkan.

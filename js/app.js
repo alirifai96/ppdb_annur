@@ -1276,22 +1276,27 @@
       console.warn('[PPDB] getWilayah gagal:', msg, (er && er.balasan) || null);
     } catch (x) { /* konsol tidak selalu ada */ }
 
-    // daftarWilayah() ada di WilayahBukuInduk.gs, tetapi aksi getWilayah
+    // daftarWilayah() ada di WilayahPPDB.gs, tetapi aksi getWilayah
     // didaftarkan di Kode.gs. Keduanya harus versi terbaru; menempel salah
     // satunya saja menghasilkan dua galat yang berbeda, jadi dibedakan di sini.
     if (/daftarWilayah.*(not defined|tidak didefinisikan)/i.test(msg)) {
-      return 'Berkas WilayahBukuInduk.gs belum ada di proyek Apps Script PPDB. ' +
-        'Kode.gs sudah versi terbaru, tinggal tempel WilayahBukuInduk.gs lalu ' +
+      return 'Berkas WilayahPPDB.gs belum ada di proyek Apps Script PPDB. ' +
+        'Kode.gs sudah versi terbaru, tinggal tempel WilayahPPDB.gs lalu ' +
         'Deploy \u2192 Kelola deployment \u2192 Versi baru.';
     }
     if (/tidak dikenal/i.test(msg) || (er && er.tanpaPesan)) {
       return 'Daftar wilayah belum aktif di server. Di proyek Apps Script PPDB, ' +
         'Kode.gs harus versi terbaru \u2014 di berkas itulah aksi getWilayah didaftarkan \u2014 ' +
-        'dan WilayahBukuInduk.gs harus ada. Setelah keduanya ditempel: ' +
+        'dan WilayahPPDB.gs harus ada. Setelah keduanya ditempel: ' +
         'Deploy \u2192 Kelola deployment \u2192 Versi baru.';
     }
-    if (/REF_Wilayah|WILAYAH_SHEET_ID|spreadsheet/i.test(msg)) {
-      return 'Server tidak menemukan atau tidak dapat membaca spreadsheet REF_Wilayah (' + msg + ').';
+    // Tab wilayah ada di spreadsheet database PPDB sendiri; pesan server sudah
+    // menyebut langkahnya, jadi diteruskan apa adanya daripada ditulis ulang.
+    if (/setupWilayah|imporWilayah|tab/i.test(msg)) {
+      return 'Daftar wilayah di server belum siap: ' + msg;
+    }
+    if (/ada 2 tab|GANDA|sama-sama terbaca/i.test(msg)) {
+      return 'Ada lebih dari satu tab wilayah untuk tingkat yang sama di database PPDB (' + msg + ').';
     }
     if (/koneksi|jaringan|tidak membalas|timeout/i.test(msg)) {
       return 'Daftar wilayah gagal dimuat karena koneksi ke server terputus.';

@@ -5,7 +5,7 @@
    Tanpa itu, pengunjung lama akan terus memakai berkas versi lama.
    ============================================================ */
 
-const VERSI = 'ppdb-an-nur-v3.0.1';   // pesan diagnosa wilayah diperbaiki
+const VERSI = 'ppdb-an-nur-v3.0.2';   // sumber wilayah pindah ke database PPDB sendiri
 const CACHE_STATIS = VERSI + '-statis';
 const CACHE_LUAR = VERSI + '-luar';
 
