@@ -17,4 +17,4 @@
    bahwa alamat API belum diisi.
    ============================================================ */
 
-var GAS_URL = 'https://script.google.com/macros/s/AKfycbyF7uSFx-fhBB1XdPAw57vjwr20F2ibR0x3wqTKY5SaozuKpAxMQxahTuBoOFrquG3N0w/exec';
+var GAS_URL = 'https://script.google.com/macros/s/AKfycbzSw51fd4iSxbIk3nAOOsQNA9domi2JvTkVPSNDG9LmciOZWOy08EZJXotImHr0jrRmqg/exec';
