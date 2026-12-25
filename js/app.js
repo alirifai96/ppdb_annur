@@ -1276,9 +1276,19 @@
       console.warn('[PPDB] getWilayah gagal:', msg, (er && er.balasan) || null);
     } catch (x) { /* konsol tidak selalu ada */ }
 
+    // daftarWilayah() ada di WilayahBukuInduk.gs, tetapi aksi getWilayah
+    // didaftarkan di Kode.gs. Keduanya harus versi terbaru; menempel salah
+    // satunya saja menghasilkan dua galat yang berbeda, jadi dibedakan di sini.
+    if (/daftarWilayah.*(not defined|tidak didefinisikan)/i.test(msg)) {
+      return 'Berkas WilayahBukuInduk.gs belum ada di proyek Apps Script PPDB. ' +
+        'Kode.gs sudah versi terbaru, tinggal tempel WilayahBukuInduk.gs lalu ' +
+        'Deploy \u2192 Kelola deployment \u2192 Versi baru.';
+    }
     if (/tidak dikenal/i.test(msg) || (er && er.tanpaPesan)) {
-      return 'Daftar wilayah belum aktif di server: backend PPDB belum mengenal aksi getWilayah. ' +
-        'Pasang berkas WilayahBukuInduk.gs di proyek Apps Script, lalu Deploy \u2192 Kelola deployment \u2192 Versi baru.';
+      return 'Daftar wilayah belum aktif di server. Di proyek Apps Script PPDB, ' +
+        'Kode.gs harus versi terbaru \u2014 di berkas itulah aksi getWilayah didaftarkan \u2014 ' +
+        'dan WilayahBukuInduk.gs harus ada. Setelah keduanya ditempel: ' +
+        'Deploy \u2192 Kelola deployment \u2192 Versi baru.';
     }
     if (/REF_Wilayah|WILAYAH_SHEET_ID|spreadsheet/i.test(msg)) {
       return 'Server tidak menemukan atau tidak dapat membaca spreadsheet REF_Wilayah (' + msg + ').';
